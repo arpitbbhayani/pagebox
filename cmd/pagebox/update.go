@@ -31,7 +31,7 @@ var version = func() string {
 	if v != "" {
 		return v
 	}
-	return "0.1.4"
+	return "0.1.5"
 }()
 
 const (
