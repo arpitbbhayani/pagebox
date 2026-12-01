@@ -42,7 +42,7 @@ update:
 	chmod 0755 "$(INSTALL_PATH).new"
 	mv -f "$(INSTALL_PATH).new" "$(INSTALL_PATH)"
 	@echo "Installed $(INSTALL_PATH) ($$("$(INSTALL_PATH)" version))"
-	@echo "Restart any running 'pagebox serve' or daemon to pick up the new binary."
+	@echo "Updated pagebox binary."
 
 test:
 	go test -v ./...

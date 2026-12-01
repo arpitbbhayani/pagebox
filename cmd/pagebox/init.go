@@ -184,10 +184,7 @@ var initCmd = &cobra.Command{
 		}
 
 		ui.PrintOk("pagebox initialized", "", nil)
-		ui.Hint("choose how to run pagebox:", nil)
-		ui.Bullet("run as a background service (recommended):", nil)
-		ui.Command("pagebox daemon install", nil)
-		ui.Bullet("or run in foreground (current terminal):", nil)
-		ui.Command("pagebox serve", nil)
+		ui.Hint("serve any page in the foreground:", nil)
+		ui.Command("pagebox serve <page>", nil)
 	},
 }

@@ -76,20 +76,6 @@ func main() {
 	rootCmd.AddCommand(mvCmd)
 	rootCmd.AddCommand(listCmd)
 	rootCmd.AddCommand(serveCmd)
-	daemonInstallCmd.Flags().Bool("no-sudo", false, "skip privileged setup (port 80 binding)")
-	daemonUninstallCmd.Flags().Bool("clean-system", false, "clean up privileged settings (/etc/hosts, sysctl)")
-	daemonUninstallCmd.Flags().Bool("no-sudo", false, "skip privileged cleanup")
-
-	daemonCmd.AddCommand(daemonInstallCmd)
-	daemonCmd.AddCommand(daemonUninstallCmd)
-	daemonCmd.AddCommand(daemonStatusCmd)
-	daemonCmd.AddCommand(daemonLogsCmd)
-	rootCmd.AddCommand(daemonCmd)
-
-	uninstallCmd.Flags().Bool("clean-system", false, "clean up privileged settings (/etc/hosts, sysctl)")
-	uninstallCmd.Flags().Bool("no-sudo", false, "skip privileged cleanup")
-	rootCmd.AddCommand(uninstallCmd)
-
 	rootCmd.AddCommand(doctorCmd)
 	rootCmd.AddCommand(versionCmd)
 	rootCmd.AddCommand(updateCmd)

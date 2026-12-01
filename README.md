@@ -15,7 +15,7 @@ Pagebox bridges the gap between cloud storage and local workflows:
 - **Git-Style Sync Workflow**: Manage documents with familiar Git commands—`add`, `rm`, `mv`, `commit`, `status`, `diff`, `log`, `restore`, `reset`, `fetch`, `pull`, and `push`. Nothing touches S3 until you explicitly `fetch`, `pull`, or `push`.
 - **Lazy Placeholder Fetching**: Pagebox indexes remote files without forcing you to download gigabytes of documents upfront. Uncached documents exist as lightweight placeholders and stream down on first browser access.
 - **Editorial Systems Design (Array UI)**: Built on the Array UI design system—featuring mathematical 1px hairline borders, dense `Assistant` and `IBM Plex Mono` typography, tactile dark/light mode toggle, instant search with `/` shortcut, and iframe document preview.
-- **Single Static Binary**: Written in Go with zero runtime dependencies. Runs as a foreground server or as an OS-managed user daemon (`systemd` on Linux/WSL, `launchd` on macOS).
+- **Single Static Binary**: Written in Go with zero runtime dependencies. Serve any single HTML or Markdown page in the foreground with `pagebox serve <page>`.
 
 ---
 
@@ -85,49 +85,17 @@ bind = "0.0.0.0"
 push_debounce = "10s"
 ```
 
-### 2. Run the Server
+### 2. Serve a Page
 
-Start Pagebox in the foreground:
-
-```bash
-pagebox serve
-```
-
-Open your browser at [http://localhost:8732](http://localhost:8732).
-
-### 3. Install as a Background Service
-
-Run Pagebox continuously in the background as an OS service:
+Serve any single HTML or Markdown page in the foreground:
 
 ```bash
-pagebox daemon install
+pagebox serve path/to/doc.md
+# or by document ID in your docs directory:
+pagebox serve guides/setup
 ```
 
-- **Linux / WSL**: Installs and starts a systemd user service (`~/.config/systemd/user/pagebox.service`).
-- **macOS**: Installs and loads a launchd agent (`~/Library/LaunchAgents/me.arpitbhayani.pagebox.plist`).
-
-#### Managing the Background Service (Linux / systemd)
-
-You can manage the background service directly using standard `systemctl` user commands:
-
-```bash
-# Check service status and active state
-systemctl --user status pagebox
-
-# Start the background service
-systemctl --user start pagebox
-
-# Stop the background service
-systemctl --user stop pagebox
-
-# Restart the background service (e.g. after updating config.toml)
-systemctl --user restart pagebox
-
-# Stream live service logs
-journalctl --user -u pagebox -f
-```
-
-*(You can also use the built-in Pagebox shortcuts: `pagebox daemon status`, `pagebox daemon logs`, and `pagebox uninstall`)*
+Open your browser at [http://localhost:8732](http://localhost:8732). Press `Ctrl+C` to stop.
 
 ---
 
@@ -170,7 +138,6 @@ Validates:
 - S3 bucket accessibility, read/write permissions, and versioning state
 - Local document folder read/write permissions
 - Port availability and listener binding
-- Background daemon service health and systemd/launchd socket connectivity
 
 ---
 
@@ -192,11 +159,7 @@ Validates:
 | `pagebox pull [id]` | Fetch and download updates from S3 (use `--force` to overwrite local changes) |
 | `pagebox push [id]` | Push unpushed local commits (adds, edits, renames, deletes) to S3 |
 | `pagebox list` | Display paginated list of all tracked documents and states |
-| `pagebox serve` | Run HTTP server and local watcher in foreground |
-| `pagebox daemon install` | Install and start background OS service |
-| `pagebox daemon status` | Inspect background daemon status |
-| `pagebox daemon logs` | Stream live daemon service logs |
-| `pagebox daemon uninstall` | Stop and remove background OS service |
+| `pagebox serve <page>` | Serve a single HTML or Markdown page over HTTP in the foreground |
 | `pagebox doctor` | Run environment and connectivity diagnostics |
 | `pagebox update` | Check for and install latest Pagebox binary release |
 | `pagebox version` | Print current version, OS, and machine architecture |

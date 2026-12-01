@@ -13,13 +13,12 @@ import (
 	"github.com/spf13/cobra"
 
 	pbconfig "github.com/arpitbhayani/pagebox/internal/config"
-	"github.com/arpitbhayani/pagebox/internal/daemon"
 	"github.com/arpitbhayani/pagebox/internal/ui"
 )
 
 var doctorCmd = &cobra.Command{
 	Use:   "doctor",
-	Short: "Check AWS credentials, bucket access, versioning, port, hostname, daemon",
+	Short: "Check AWS credentials, bucket access, versioning, port, and hostname",
 	Run: func(cmd *cobra.Command, args []string) {
 		ui.Heading("pagebox doctor", nil, nil)
 
@@ -39,7 +38,6 @@ var doctorCmd = &cobra.Command{
 		}
 
 		checkNetwork()
-		checkDaemon()
 	},
 }
 
@@ -108,40 +106,19 @@ func checkNetwork() {
 		}
 	}
 
-	// Check if targetPort is available (or bound by us)
+	// Check if targetPort is available
 	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", targetPort))
 	if err != nil {
 		if strings.Contains(err.Error(), "permission denied") {
 			ui.PrintWarn(fmt.Sprintf("port %d", targetPort), fmt.Sprintf("unprivileged users cannot bind to port %d", targetPort), nil)
-			ui.Hint("run 'pagebox daemon install' to grant access or configure an unprivileged port", nil)
+			ui.Hint("configure an unprivileged port or pass --port to 'pagebox serve'", nil)
 		} else if strings.Contains(err.Error(), "address already in use") {
-			running, _, _ := daemon.Status()
-			if running {
-				ui.PrintOk(fmt.Sprintf("port %d", targetPort), "bound by pagebox daemon", nil)
-			} else {
-				ui.PrintWarn(fmt.Sprintf("port %d", targetPort), "already in use by another process", nil)
-			}
+			ui.PrintWarn(fmt.Sprintf("port %d", targetPort), "already in use by another process", nil)
 		} else {
 			ui.PrintErr(fmt.Sprintf("port %d", targetPort), err.Error(), nil)
 		}
 	} else {
 		ln.Close()
 		ui.PrintOk(fmt.Sprintf("port %d", targetPort), "available to bind", nil)
-	}
-}
-
-func checkDaemon() {
-	running, url, err := daemon.Status()
-	if err != nil {
-		ui.PrintErr("daemon check", err.Error(), nil)
-		return
-	}
-	
-	if running {
-		ui.PrintOk("daemon status", fmt.Sprintf("running (%s)", url), nil)
-	} else {
-		ui.PrintWarn("daemon status", "stopped", nil)
-		ui.Hint("start it with:", nil)
-		ui.Command("pagebox daemon install", nil)
 	}
 }

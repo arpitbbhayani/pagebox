@@ -30,11 +30,13 @@ const mainIconURL = "https://github.com/user-attachments/assets/3ed0b526-191c-40
 var markedJS []byte
 
 type Server struct {
-	cfg     pbconfig.Config
-	idx     *index.Store
-	store   storage.Storage
-	fetchMu sync.Mutex
-	inFly   map[string]chan struct{}
+	cfg            pbconfig.Config
+	idx            *index.Store
+	store          storage.Storage
+	fetchMu        sync.Mutex
+	inFly          map[string]chan struct{}
+	singlePagePath string
+	singlePageID   string
 }
 
 func New(cfg pbconfig.Config, idx *index.Store, store storage.Storage) *Server {
@@ -43,6 +45,18 @@ func New(cfg pbconfig.Config, idx *index.Store, store storage.Storage) *Server {
 		idx:   idx,
 		store: store,
 		inFly: make(map[string]chan struct{}),
+	}
+}
+
+// NewSinglePage creates a foreground HTTP server that serves a single document file on "/".
+func NewSinglePage(filePath, id string) *Server {
+	if id == "" {
+		id = index.TrimDocExt(filepath.Base(filePath))
+	}
+	return &Server{
+		singlePagePath: filePath,
+		singlePageID:   id,
+		inFly:          make(map[string]chan struct{}),
 	}
 }
 
@@ -79,6 +93,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if s.singlePagePath != "" {
+		if r.URL.Path == "/" || strings.Trim(r.URL.Path, "/") == s.singlePageID {
+			s.serveSingleFile(w, r)
+			return
+		}
+		s.serveNotFound(w, r, strings.Trim(r.URL.Path, "/"))
+		return
+	}
+
 	if r.URL.Path == "/" || r.URL.Path == "/pagebox" || r.URL.Path == "/index.html" || r.URL.Path == "/index" {
 		s.serveIndex(w, r)
 		return
@@ -105,6 +128,64 @@ func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	htmlContent := GenerateIndexHTML(s.cfg, s.idx)
 	w.Write([]byte(htmlContent))
+}
+
+func (s *Server) serveSingleFile(w http.ResponseWriter, r *http.Request) {
+	fi, err := os.Stat(s.singlePagePath)
+	if err != nil || fi.IsDir() {
+		s.serveNotFound(w, r, s.singlePageID)
+		return
+	}
+
+	lowerPath := strings.ToLower(s.singlePagePath)
+	isHTML := strings.HasSuffix(lowerPath, ".html") || strings.HasSuffix(lowerPath, ".htm")
+	isMarkdown := strings.HasSuffix(lowerPath, ".md") || strings.HasSuffix(lowerPath, ".markdown")
+
+	if r.URL.Query().Get("raw") == "1" || r.URL.Query().Get("raw") == "true" {
+		if isHTML {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		} else if isMarkdown {
+			w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+		}
+		http.ServeFile(w, r, s.singlePagePath)
+		return
+	}
+
+	entry := index.Entry{
+		ID:    s.singlePageID,
+		Key:   filepath.Base(s.singlePagePath),
+		State: index.StateCached,
+		Size:  fi.Size(),
+	}
+
+	if isMarkdown && (r.URL.Query().Get("render") == "1" || r.URL.Query().Get("render") == "true") {
+		s.serveMarkdownRenderer(w, r, s.singlePageID, entry, s.singlePagePath)
+		return
+	}
+
+	if !isHTML && !isMarkdown {
+		http.ServeFile(w, r, s.singlePagePath)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	displayTitle := s.singlePageID
+	if isMarkdown {
+		if b, err := os.ReadFile(s.singlePagePath); err == nil {
+			meta, _ := parseFrontmatter(string(b))
+			if t, ok := meta["title"]; ok && strings.TrimSpace(t) != "" {
+				displayTitle = strings.TrimSpace(t)
+			}
+		}
+	}
+
+	rawURL := "/?raw=1"
+	frameURL := rawURL
+	if isMarkdown {
+		frameURL = "/?render=1"
+	}
+	pill := `<span class="aui-pill aui-pill-cached"><span class="aui-pill-dot"></span><span>local</span></span>`
+	w.Write([]byte(renderViewerPage(s.singlePageID, displayTitle, pill, rawURL, `src="`+html.EscapeString(frameURL)+`"`)))
 }
 
 func (s *Server) resolveRemoteKey(id string) (string, error) {

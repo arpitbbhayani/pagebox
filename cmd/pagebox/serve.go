@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"io"
 	"log"
 	"net"
 	"net/http"
@@ -17,10 +16,8 @@ import (
 	"github.com/spf13/cobra"
 
 	pbconfig "github.com/arpitbhayani/pagebox/internal/config"
-	"github.com/arpitbhayani/pagebox/internal/daemon"
 	"github.com/arpitbhayani/pagebox/internal/index"
 	"github.com/arpitbhayani/pagebox/internal/server"
-	"github.com/arpitbhayani/pagebox/internal/storage"
 	"github.com/arpitbhayani/pagebox/internal/ui"
 )
 
@@ -31,65 +28,26 @@ func init() {
 }
 
 var serveCmd = &cobra.Command{
-	Use:   "serve",
-	Short: "Run the server and sync loop in the foreground",
+	Use:   "serve <page>",
+	Short: "Serve a single page over HTTP in the foreground",
+	Long: `Starts a foreground HTTP server that renders and serves the single document specified in <page>.
+<page> may be a local file path (e.g. ./notes.md, /path/to/doc.html) or a document ID/path in your configured docs directory.`,
+	Args: cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		cfg, err := pbconfig.Load()
 		if err != nil {
-			ui.PrintErr("failed to load config", err.Error(), nil)
-			os.Exit(1)
+			cfg = pbconfig.DefaultConfig()
 		}
 
-		store, err := storage.New(cfg)
+		idx, _ := index.NewStore()
+		filePath, docID, err := resolveServeTarget(args[0], cfg, idx)
 		if err != nil {
-			ui.PrintErr("failed to init storage", err.Error(), nil)
+			ui.PrintErr("cannot serve page", err.Error(), nil)
 			os.Exit(1)
 		}
 
-		idx, err := index.NewStore()
-		if err != nil {
-			ui.PrintErr("failed to open index", err.Error(), nil)
-			os.Exit(1)
-		}
+		srv := server.NewSinglePage(filePath, docID)
 
-		// Setup logging for daemon
-		home, _ := os.UserHomeDir()
-		logDir := filepath.Join(home, ".pagebox", "logs")
-		os.MkdirAll(logDir, 0755)
-		logFile, err := os.OpenFile(filepath.Join(logDir, "daemon.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
-		if err == nil {
-			if ui.IsTTY(os.Stderr) {
-				log.SetOutput(io.MultiWriter(os.Stderr, logFile))
-			} else {
-				log.SetOutput(logFile)
-			}
-		}
-
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-
-		syncLoop, err := server.NewSyncLoop(cfg, idx, store)
-		if err != nil {
-			ui.PrintErr("failed to init sync loop", err.Error(), nil)
-			os.Exit(1)
-		}
-
-		go func() {
-			if err := syncLoop.Start(ctx); err != nil {
-				log.Printf("sync loop error: %v", err)
-			}
-		}()
-
-		// Ensure index.html and robots.txt exist in DocsDir
-		_ = server.WriteIndexFile(cfg, idx)
-		_ = server.WriteRobotsFile(cfg)
-
-		if !noUpdate {
-			go autoUpdate(version)
-		}
-
-		srv := server.New(cfg, idx, store)
-		
 		port := cfg.Port
 		if port <= 0 {
 			port = 8732
@@ -97,36 +55,22 @@ var serveCmd = &cobra.Command{
 		if cmd.Flags().Changed("port") {
 			port = servePort
 		}
-		cfg.Port = port
+		bind := cfg.Bind
+		if bind == "" {
+			bind = "127.0.0.1"
+		}
 
-		addr := fmt.Sprintf("%s:%d", cfg.Bind, cfg.Port)
+		addr := fmt.Sprintf("%s:%d", bind, port)
 		ln, err := net.Listen("tcp", addr)
-		if err != nil && cfg.Port == 80 && strings.Contains(err.Error(), "permission denied") {
-			// Unprivileged user fallback
-			fallbackPort := 8732
-			fallbackAddr := fmt.Sprintf("%s:%d", cfg.Bind, fallbackPort)
-			ln2, err2 := net.Listen("tcp", fallbackAddr)
-			if err2 == nil {
-				ln = ln2
-				addr = fallbackAddr
-				cfg.Port = fallbackPort
-				ui.PrintWarn("port 80 requires elevated privileges", fmt.Sprintf("falling back to http://%s", addr), nil)
-				ui.Hint("to serve directly on port 80, run 'pagebox daemon install' to grant access", nil)
-			} else {
-				ui.PrintErr("failed to bind port 80", err.Error(), nil)
-				ui.Hint("unprivileged users cannot bind to port 80. Run 'pagebox daemon install' to grant access.", nil)
-				os.Exit(1)
+		if err != nil && port == 80 && strings.Contains(err.Error(), "permission denied") {
+			port = 8732
+			addr = fmt.Sprintf("%s:%d", bind, port)
+			ln, err = net.Listen("tcp", addr)
+			if err == nil {
+				ui.PrintWarn("port 80 requires elevated privileges", fmt.Sprintf("falling back to http://localhost:%d", port), nil)
 			}
-		} else if err != nil {
-			if strings.Contains(err.Error(), "address already in use") {
-				running, _, _ := daemon.Status()
-				if running {
-					ui.PrintErr(fmt.Sprintf("port %d is already in use by the pagebox background daemon", cfg.Port), "", nil)
-					ui.Hint("stop the daemon with 'pagebox uninstall' or run on another port:", nil)
-					ui.Command(fmt.Sprintf("pagebox serve --port %d", cfg.Port+1), nil)
-					os.Exit(1)
-				}
-			}
+		}
+		if err != nil {
 			ui.PrintErr(fmt.Sprintf("failed to bind to %s", addr), err.Error(), nil)
 			os.Exit(1)
 		}
@@ -136,54 +80,92 @@ var serveCmd = &cobra.Command{
 			Handler: srv,
 		}
 
-		displayAddr := fmt.Sprintf("http://localhost:%d", cfg.Port)
-		if cfg.Port == 80 {
+		displayAddr := fmt.Sprintf("http://localhost:%d", port)
+		if port == 80 {
 			displayAddr = "http://localhost"
 		}
 
 		ui.Heading("pagebox serve", nil, os.Stdout)
-		ui.KV("documents", cfg.DocsDir, 12, os.Stdout)
-		ui.KV("address", displayAddr, 12, os.Stdout)
-		if cfg.Host != "" && cfg.Host != "127.0.0.1" && cfg.Host != "localhost" {
-			if cfg.Port == 80 {
-				ui.KV("host", fmt.Sprintf("http://%s", cfg.Host), 12, os.Stdout)
-			} else {
-				ui.KV("host", fmt.Sprintf("http://%s:%d", cfg.Host, cfg.Port), 12, os.Stdout)
-			}
-		}
+		ui.KV("page", filePath, 10, os.Stdout)
+		ui.KV("address", displayAddr, 10, os.Stdout)
 		ui.Rule(os.Stdout)
-		ui.PrintOk(fmt.Sprintf("serving on %s", displayAddr), "", nil)
-		ui.PrintInfo("watching folder", cfg.DocsDir, nil)
+		ui.PrintOk(fmt.Sprintf("serving %s on %s", docID, displayAddr), "", nil)
 		ui.PrintInfo("running in foreground", "Press Ctrl+C to stop", nil)
 
 		go func() {
-			listenHost := "localhost"
-			if cfg.Bind != "0.0.0.0" && cfg.Bind != "" && cfg.Bind != "127.0.0.1" {
-				listenHost = cfg.Bind
-			}
-			log.Printf("server listening on http://%s:%d", listenHost, cfg.Port)
 			if err := httpServer.Serve(ln); err != nil && err != http.ErrServerClosed {
 				log.Fatalf("server error: %v", err)
 			}
 		}()
 
-		// Graceful shutdown
 		c := make(chan os.Signal, 1)
 		signal.Notify(c, os.Interrupt, syscall.SIGTERM)
 		<-c
 
-		ui.PrintInfo("shutting down gracefully...", "finishing in-flight pushes", nil)
-		cancel() // stops sync loop polling
-
-		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer shutdownCancel()
-
 		if err := httpServer.Shutdown(shutdownCtx); err != nil {
 			log.Printf("server shutdown error: %v", err)
 		}
-		
-		ui.PrintOk("shutdown complete", "", nil)
+		ui.PrintOk("stopped", "", nil)
 	},
 }
 
+// resolveServeTarget resolves a CLI argument to an absolute file path and a display document ID.
+func resolveServeTarget(rawArg string, cfg pbconfig.Config, idx *index.Store) (string, string, error) {
+	arg := expandHome(strings.TrimSpace(rawArg))
+	if arg == "" {
+		return "", "", fmt.Errorf("page argument is empty")
+	}
 
+	// 1. Direct path on disk (absolute or relative to cwd)
+	if fi, err := os.Stat(arg); err == nil {
+		if fi.IsDir() {
+			return "", "", fmt.Errorf("%q is a directory; pass a single page file", rawArg)
+		}
+		abs, err := filepath.Abs(arg)
+		if err != nil {
+			abs = arg
+		}
+		id := index.TrimDocExt(filepath.Base(abs))
+		if cfg.DocsDir != "" {
+			if rel, err := filepath.Rel(cfg.DocsDir, abs); err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
+				id = index.TrimDocExt(filepath.ToSlash(rel))
+			}
+		}
+		return abs, id, nil
+	}
+
+	// 2. Lookup by document ID / key in index
+	if idx != nil {
+		if entry, ok := idx.Get(arg); ok && entry.Key != "" && cfg.DocsDir != "" {
+			p := filepath.Join(cfg.DocsDir, filepath.FromSlash(entry.Key))
+			if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+				return p, entry.ID, nil
+			}
+		}
+	}
+
+	// 3. Lookup inside cfg.DocsDir with or without known extensions
+	if cfg.DocsDir != "" {
+		candidates := []string{
+			arg,
+			arg + ".html",
+			arg + ".md",
+			arg + ".markdown",
+		}
+		for _, cand := range candidates {
+			p := filepath.Join(cfg.DocsDir, filepath.FromSlash(cand))
+			if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+				rel, err := filepath.Rel(cfg.DocsDir, p)
+				id := index.TrimDocExt(filepath.Base(p))
+				if err == nil {
+					id = index.TrimDocExt(filepath.ToSlash(rel))
+				}
+				return p, id, nil
+			}
+		}
+	}
+
+	return "", "", fmt.Errorf("page %q not found", rawArg)
+}
