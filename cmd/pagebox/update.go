@@ -18,8 +18,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/spf13/cobra"
-
 	"github.com/arpitbhayani/pagebox/internal/ui"
 )
 
@@ -38,25 +36,6 @@ const (
 	defaultRepo       = "arpitbbhayani/pagebox"
 	updateCheckPeriod = 24 * time.Hour
 )
-
-var versionCmd = &cobra.Command{
-	Use:   "version",
-	Short: "Print the pagebox version",
-	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Printf("pagebox version %s (%s/%s)\n", version, runtime.GOOS, runtime.GOARCH)
-	},
-}
-
-var updateCmd = &cobra.Command{
-	Use:   "update",
-	Short: "Check for and install the latest version of pagebox",
-	Run: func(cmd *cobra.Command, args []string) {
-		if err := runSelfUpdate(version); err != nil {
-			ui.PrintErr("update failed", err.Error(), os.Stderr)
-			os.Exit(1)
-		}
-	},
-}
 
 // githubRelease describes the GitHub Releases API payload for the latest release.
 type githubRelease struct {

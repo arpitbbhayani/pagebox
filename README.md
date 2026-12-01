@@ -12,7 +12,7 @@ Pagebox bridges the gap between cloud storage and local workflows:
 
 - **Local-First & Offline-Ready**: Every document lives on your local filesystem as plain HTML or Markdown. Read and navigate documents with zero latency even while completely offline.
 - **Client-Side Markdown Rendering**: Seamlessly renders `.md` and `.markdown` documents to HTML purely in the browser with zero server-side parser overhead, styled with a warm-paper editorial palette (`#faf9f5` canvas, `1px` hairline borders, `Assistant` headings/prose, `Lora` italic quotes, `IBM Plex Mono` code/tables, and code block copy buttons).
-- **Git-Style Sync Workflow**: Manage documents with familiar Git commands—`add`, `rm`, `mv`, `commit`, `status`, `diff`, `log`, `restore`, `reset`, `fetch`, `pull`, and `push`. Nothing touches S3 until you explicitly `fetch`, `pull`, or `push`.
+- **Git-Style Sync Workflow**: Manage documents with familiar Git commands—`add`, `rm`, `mv`, `commit`, `status`, `pull`, and `push`. Nothing touches S3 until you explicitly `pull` or `push`.
 - **Lazy Placeholder Fetching**: Pagebox indexes remote files without forcing you to download gigabytes of documents upfront. Uncached documents exist as lightweight placeholders and stream down on first browser access.
 - **Editorial Reader Design**: Clean warm-paper typography (`Assistant`, `Lora`, `IBM Plex Mono`), 1px hairline borders, instant search with `/` shortcut, and iframe document preview.
 - **Single Static Binary**: Written in Go with zero runtime dependencies. Serve any single HTML or Markdown page in the foreground with `pagebox serve <page>`.
@@ -47,15 +47,14 @@ install -d ~/.local/bin && install pagebox ~/.local/bin/
 To update an existing installation to the latest release:
 
 ```bash
-pagebox update
-# or: pagebox --update
+pagebox --update
 ```
 
 Check the installed version at any time:
 
 ```bash
-pagebox version
-# or: pagebox --version / pagebox -v
+pagebox --version
+# or: pagebox -v
 ```
 
 ---
@@ -124,44 +123,20 @@ Pagebox maintains a local index (`~/.pagebox/index.json`) that tracks every docu
 - **Top Bar & Iframe Isolation**: Documents render inside a clean viewport iframe with a `/pagebox` navigation bar and back arrow (`← /pagebox`) returning directly to the index.
 - **Direct Raw Access**: Add `?raw=1` to any document URL to bypass the viewer shell and inspect raw HTML directly.
 
-### Health Diagnostics & Self-Healing
-
-Run the doctor command to verify your environment:
-
-```bash
-pagebox doctor
-```
-
-Validates:
-- AWS credential validity and profile resolution
-- S3 bucket accessibility, read/write permissions, and versioning state
-- Local document folder read/write permissions
-- Port availability and listener binding
-
----
-
 ## Command Reference
 
 | Command | Description |
 | :--- | :--- |
 | `pagebox init` | Interactive configuration setup wizard |
 | `pagebox add [paths...]` | Stage untracked, modified, or (`-A`) deleted files for the next commit |
-| `pagebox rm <path>...` (alias `delete`) | Remove documents locally (or `--cached`) and stage the deletion |
+| `pagebox rm [path...]` | Remove documents locally (or `--cached`) and stage the deletion; opens an interactive checkbox selector if no paths are given |
 | `pagebox mv <src>... <dst>` | Move or rename documents/folders locally and stage the rename |
 | `pagebox commit -m <msg>` | Record staged changes to local commit history (use `-a` to auto-stage tracked edits) |
-| `pagebox status` | Show staged, unstaged, untracked, and ahead/behind status (`-s` for short format) |
-| `pagebox diff [paths...]` | Show unified diffs of unstaged or `--staged` changes |
-| `pagebox log` | Show local commit history (`--oneline`, `--stat`, `-n`) |
-| `pagebox restore <path>...` | Restore working tree files or unstage changes (`--staged`, `--source <commit>`) |
-| `pagebox reset [commit \| path...]` | Unstage changes or reset `HEAD` (`--soft`, `--mixed`, `--hard`) |
-| `pagebox fetch` | Fetch remote metadata from S3 without modifying local files |
+| `pagebox status` | Show staged, unstaged, untracked, and ahead/behind status (`-s` for short format, `-a` to include all tracked files) |
+| `pagebox ls` | List all tracked documents locally with their sync state and size |
 | `pagebox pull [id]` | Fetch and download updates from S3 (use `--force` to overwrite local changes) |
 | `pagebox push [id]` | Push unpushed local commits (adds, edits, renames, deletes) to S3 |
-| `pagebox list` | Display paginated list of all tracked documents and states |
 | `pagebox serve <page>` | Serve a single HTML or Markdown page over HTTP in the foreground |
-| `pagebox doctor` | Run environment and connectivity diagnostics |
-| `pagebox update` | Check for and install latest Pagebox binary release |
-| `pagebox version` | Print current version, OS, and machine architecture |
 
 ---
 

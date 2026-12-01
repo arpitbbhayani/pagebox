@@ -1,9 +1,6 @@
 package repo
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 func TestStoreStageCommitAndReset(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
@@ -92,23 +89,5 @@ func TestStoreStageCommitAndReset(t *testing.T) {
 	staged := s.Staged()
 	if len(staged) != 1 || staged[0].Op != OpModify || staged[0].BlobHash != hash2 {
 		t.Fatalf("expected modified hello.md staged after soft reset, got %+v", staged)
-	}
-}
-
-func TestUnifiedDiff(t *testing.T) {
-	old := "line1\nline2\nline3\n"
-	cur := "line1\nline2-edited\nline3\nline4\n"
-	diff := UnifiedDiff("a/doc.md", "b/doc.md", old, cur)
-	if !strings.Contains(diff, "--- a/doc.md") || !strings.Contains(diff, "+++ b/doc.md") {
-		t.Fatalf("missing diff headers:\n%s", diff)
-	}
-	if !strings.Contains(diff, "-line2\n+line2-edited\n") {
-		t.Fatalf("missing edit hunk:\n%s", diff)
-	}
-	if !strings.Contains(diff, "+line4\n") {
-		t.Fatalf("missing added line:\n%s", diff)
-	}
-	if UnifiedDiff("a/x", "b/x", old, old) != "" {
-		t.Fatalf("expected empty diff for identical texts")
 	}
 }

@@ -59,26 +59,20 @@ func main() {
 		}
 	}
 
+	rootCmd.CompletionOptions.DisableDefaultCmd = true
+
 	rootCmd.AddCommand(initCmd)
 	rootCmd.AddCommand(addCmd)
-	rootCmd.AddCommand(commitCmd)
-	rootCmd.AddCommand(statusCmd)
-	rootCmd.AddCommand(diffCmd)
-	rootCmd.AddCommand(logCmd)
-	rootCmd.AddCommand(restoreCmd)
-	rootCmd.AddCommand(resetCmd)
-	rootCmd.AddCommand(fetchCmd)
-	pullCmd.Flags().Bool("force", false, "overwrite dirty/diverged files")
-	rootCmd.AddCommand(pullCmd)
-	rootCmd.AddCommand(pushCmd)
 	rootCmd.AddCommand(deleteCmd)
 	mvCmd.Flags().Bool("force", false, "move even if the document diverged from remote")
 	rootCmd.AddCommand(mvCmd)
-	rootCmd.AddCommand(listCmd)
+	rootCmd.AddCommand(commitCmd)
+	rootCmd.AddCommand(statusCmd)
+	rootCmd.AddCommand(lsCmd)
+	pullCmd.Flags().Bool("force", false, "overwrite dirty/diverged files")
+	rootCmd.AddCommand(pullCmd)
+	rootCmd.AddCommand(pushCmd)
 	rootCmd.AddCommand(serveCmd)
-	rootCmd.AddCommand(doctorCmd)
-	rootCmd.AddCommand(versionCmd)
-	rootCmd.AddCommand(updateCmd)
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

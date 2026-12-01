@@ -100,7 +100,7 @@ func setupGitTestEnv(t *testing.T) (string, *memStorage) {
 	return docsDir, mem
 }
 
-func TestGitWorkflowAddCommitPushLogStatus(t *testing.T) {
+func TestGitWorkflowAddCommitPushStatus(t *testing.T) {
 	docsDir, mem := setupGitTestEnv(t)
 
 	// 1. Write a new file -> status shows untracked
@@ -126,18 +126,7 @@ func TestGitWorkflowAddCommitPushLogStatus(t *testing.T) {
 		t.Fatalf("add must not touch remote storage, got puts: %v", mem.putKeys)
 	}
 
-	// 3. diff --staged shows added content
-	diffOut := captureStdout(func() {
-		diffCmd.Flags().Set("staged", "true")
-		defer diffCmd.Flags().Set("staged", "false")
-		diffCmd.SetArgs([]string{})
-		_ = diffCmd.Execute()
-	})
-	if !strings.Contains(diffOut, "+# Guide") {
-		t.Fatalf("expected staged diff to show '+# Guide', got:\n%s", diffOut)
-	}
-
-	// 4. commit -> creates local commit, still does NOT push to S3
+	// 3. commit -> creates local commit, still does NOT push to S3
 	commitOut := captureStdout(func() {
 		commitCmd.Flags().Set("message", "add guide")
 		defer commitCmd.Flags().Set("message", "")
@@ -151,7 +140,7 @@ func TestGitWorkflowAddCommitPushLogStatus(t *testing.T) {
 		t.Fatalf("commit must not touch remote storage, got puts: %v", mem.putKeys)
 	}
 
-	// 5. push -> uploads committed doc to S3 and advances origin
+	// 4. push -> uploads committed doc to S3 and advances origin
 	_ = captureStdout(func() {
 		pushCmd.SetArgs([]string{})
 		_ = pushCmd.Execute()
@@ -160,19 +149,32 @@ func TestGitWorkflowAddCommitPushLogStatus(t *testing.T) {
 		t.Fatalf("expected guide.md on remote after push, got %q", string(mem.files["guide.md"]))
 	}
 
-	// 6. log --oneline shows (HEAD, origin)
-	logOut := captureStdout(func() {
-		logCmd.Flags().Set("oneline", "true")
-		defer logCmd.Flags().Set("oneline", "false")
-		logCmd.SetArgs([]string{})
-		_ = logCmd.Execute()
+	r, _ := repo.NewStore()
+	if len(r.UnpushedCommits()) != 0 {
+		t.Fatalf("expected 0 unpushed commits after push")
+	}
+
+	// 5. ls and status -a both list the synced tracked document
+	lsOut := captureStdout(func() {
+		lsCmd.SetArgs([]string{})
+		_ = lsCmd.Execute()
 	})
-	if !strings.Contains(logOut, "(HEAD, origin)") || !strings.Contains(logOut, "add guide") {
-		t.Fatalf("expected log with (HEAD, origin), got:\n%s", logOut)
+	if !strings.Contains(lsOut, "guide.md") || !strings.Contains(lsOut, "synced") {
+		t.Fatalf("expected ls to show synced guide.md, got:\n%s", lsOut)
+	}
+
+	statusAllOut := captureStdout(func() {
+		statusCmd.Flags().Set("all", "true")
+		defer statusCmd.Flags().Set("all", "false")
+		statusCmd.SetArgs([]string{})
+		_ = statusCmd.Execute()
+	})
+	if !strings.Contains(statusAllOut, "guide.md") || !strings.Contains(statusAllOut, "synced") {
+		t.Fatalf("expected status -a to show synced guide.md, got:\n%s", statusAllOut)
 	}
 }
 
-func TestGitWorkflowMvRmRestoreDiffFetchPull(t *testing.T) {
+func TestGitWorkflowMvRmPull(t *testing.T) {
 	docsDir, mem := setupGitTestEnv(t)
 
 	// Seed a committed & pushed doc
@@ -192,25 +194,6 @@ func TestGitWorkflowMvRmRestoreDiffFetchPull(t *testing.T) {
 		pushCmd.SetArgs([]string{})
 		_ = pushCmd.Execute()
 	})
-
-	// Edit working tree, verify diff, then restore working tree
-	_ = os.WriteFile(docPath, []byte("hello\nchanged\n"), 0644)
-	diffOut := captureStdout(func() {
-		diffCmd.SetArgs([]string{})
-		_ = diffCmd.Execute()
-	})
-	if !strings.Contains(diffOut, "-world\n+changed") {
-		t.Fatalf("expected working tree diff, got:\n%s", diffOut)
-	}
-
-	_ = captureStdout(func() {
-		restoreCmd.SetArgs([]string{"notes.md"})
-		_ = restoreCmd.Execute()
-	})
-	restored, _ := os.ReadFile(docPath)
-	if string(restored) != "hello\nworld\n" {
-		t.Fatalf("expected notes.md restored, got %q", string(restored))
-	}
 
 	// mv locally -> does NOT touch S3 until commit + push
 	_ = captureStdout(func() {
@@ -267,19 +250,8 @@ func TestGitWorkflowMvRmRestoreDiffFetchPull(t *testing.T) {
 		t.Fatalf("expected remote docs/notes.md deleted on push")
 	}
 
-	// Remote adds a new file -> fetch detects without downloading; pull downloads it
+	// Remote adds a new file -> pull downloads it
 	mem.files["remote.md"] = []byte("# From Remote\n")
-	fetchOut := captureStdout(func() {
-		fetchCmd.SetArgs([]string{})
-		_ = fetchCmd.Execute()
-	})
-	if !strings.Contains(fetchOut, "remote.md") {
-		t.Fatalf("expected fetch to report remote.md, got:\n%s", fetchOut)
-	}
-	if _, err := os.Stat(filepath.Join(docsDir, "remote.md")); !os.IsNotExist(err) {
-		t.Fatalf("fetch must not download remote.md into docsDir")
-	}
-
 	_ = captureStdout(func() {
 		pullCmd.SetArgs([]string{})
 		_ = pullCmd.Execute()
@@ -289,7 +261,7 @@ func TestGitWorkflowMvRmRestoreDiffFetchPull(t *testing.T) {
 		t.Fatalf("expected pull to download remote.md, got %q (err=%v)", string(pulled), err)
 	}
 
-	// Verify pulled file has its blob cached in repo.Store for diff/restore
+	// Verify pulled file has its blob cached in repo.Store
 	idx, _ := index.NewStore()
 	e, ok := idx.Get("remote")
 	if !ok {
@@ -298,5 +270,19 @@ func TestGitWorkflowMvRmRestoreDiffFetchPull(t *testing.T) {
 	r, _ := repo.NewStore()
 	if !r.HasBlob(e.LocalSHA256) {
 		t.Fatalf("expected pulled file blob to be cached in repo.Store")
+	}
+
+	// Untracked file in docsDir can be removed by relative path as shown in status
+	untrackedPath := filepath.Join(docsDir, "vm-sandbox-filesystem-explained.html")
+	_ = os.WriteFile(untrackedPath, []byte("<h1>Sandbox</h1>"), 0644)
+	rmOut := captureStdout(func() {
+		deleteCmd.SetArgs([]string{"vm-sandbox-filesystem-explained.html"})
+		_ = deleteCmd.Execute()
+	})
+	if !strings.Contains(rmOut, "rm 'vm-sandbox-filesystem-explained.html'") {
+		t.Fatalf("expected rm output for untracked file, got:\n%s", rmOut)
+	}
+	if _, err := os.Stat(untrackedPath); !os.IsNotExist(err) {
+		t.Fatalf("expected untracked file to be deleted from docsDir")
 	}
 }

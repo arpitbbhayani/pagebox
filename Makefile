@@ -41,7 +41,7 @@ update:
 	go build -trimpath -ldflags="$(LDFLAGS)" -o "$(INSTALL_PATH).new" ./cmd/pagebox
 	chmod 0755 "$(INSTALL_PATH).new"
 	mv -f "$(INSTALL_PATH).new" "$(INSTALL_PATH)"
-	@echo "Installed $(INSTALL_PATH) ($$("$(INSTALL_PATH)" version))"
+	@echo "Installed $(INSTALL_PATH) ($$("$(INSTALL_PATH)" --version))"
 	@echo "Updated pagebox binary."
 
 test:

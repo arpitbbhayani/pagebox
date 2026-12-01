@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/arpitbhayani/pagebox/internal/index"
 	"github.com/arpitbhayani/pagebox/internal/storage"
@@ -86,4 +87,63 @@ func remoteDocs(objects []storage.Object) map[string]storage.Object {
 		m[index.TrimDocExt(key)] = obj
 	}
 	return m
+}
+
+func isIgnoredRemoteKey(key string) bool {
+	return index.IsIgnoredDoc(index.TrimDocExt(key), key)
+}
+
+func syncRemoteToIndex(idx *index.Store, objects []storage.Object) {
+	remoteMap := make(map[string]storage.Object)
+	for _, obj := range objects {
+		key := strings.TrimPrefix(obj.Key, "/")
+		if isIgnoredRemoteKey(key) {
+			continue
+		}
+		id := index.TrimDocExt(key)
+		remoteMap[id] = obj
+	}
+
+	for _, e := range idx.List() {
+		rem, exists := remoteMap[e.ID]
+		if !exists {
+			rem, exists = remoteMap[index.TrimDocExt(e.Key)]
+		}
+		if !exists {
+			continue
+		}
+		delete(remoteMap, e.ID)
+		delete(remoteMap, index.TrimDocExt(e.Key))
+
+		_ = idx.Update(e.ID, func(entry *index.Entry) {
+			entry.LastPolledAt = time.Now()
+			if entry.RemoteETag != rem.ETag {
+				entry.RemoteETag = rem.ETag
+				if entry.State == index.StateCached {
+					entry.State = index.StateStale
+				} else if entry.State == index.StateDirty || entry.State == index.StateNew {
+					entry.State = index.StateDiverged
+				}
+			}
+		})
+	}
+
+	for id, rem := range remoteMap {
+		_ = idx.Update(id, func(entry *index.Entry) {
+			entry.ID = id
+			entry.Key = rem.Key
+			entry.RemoteETag = rem.ETag
+			entry.LastPolledAt = time.Now()
+			if entry.State == "" {
+				entry.State = index.StatePlaceholder
+				entry.Size = 0
+			} else if entry.RemoteETag != rem.ETag {
+				if entry.State == index.StateCached {
+					entry.State = index.StateStale
+				} else if entry.State == index.StateDirty || entry.State == index.StateNew {
+					entry.State = index.StateDiverged
+				}
+			}
+		})
+	}
 }
