@@ -11,10 +11,10 @@ Cloud documentation portals, internal wikis, and remote S3 browsers introduce un
 Pagebox bridges the gap between cloud storage and local workflows:
 
 - **Local-First & Offline-Ready**: Every document lives on your local filesystem as plain HTML or Markdown. Read and navigate documents with zero latency even while completely offline.
-- **Client-Side Markdown Rendering**: Seamlessly renders `.md` and `.markdown` documents to HTML purely in the browser with zero server-side parser overhead. Strictly preserves the Array UI editorial design system (`Assistant` body/headings, `Lora` italic quotes, `IBM Plex Mono` code/tables, code block copy buttons, and dark/light mode synchronization).
+- **Client-Side Markdown Rendering**: Seamlessly renders `.md` and `.markdown` documents to HTML purely in the browser with zero server-side parser overhead, styled with a warm-paper editorial palette (`#faf9f5` canvas, `1px` hairline borders, `Assistant` headings/prose, `Lora` italic quotes, `IBM Plex Mono` code/tables, and code block copy buttons).
 - **Git-Style Sync Workflow**: Manage documents with familiar Git commands—`add`, `rm`, `mv`, `commit`, `status`, `diff`, `log`, `restore`, `reset`, `fetch`, `pull`, and `push`. Nothing touches S3 until you explicitly `fetch`, `pull`, or `push`.
 - **Lazy Placeholder Fetching**: Pagebox indexes remote files without forcing you to download gigabytes of documents upfront. Uncached documents exist as lightweight placeholders and stream down on first browser access.
-- **Editorial Systems Design (Array UI)**: Built on the Array UI design system—featuring mathematical 1px hairline borders, dense `Assistant` and `IBM Plex Mono` typography, tactile dark/light mode toggle, instant search with `/` shortcut, and iframe document preview.
+- **Editorial Reader Design**: Clean warm-paper typography (`Assistant`, `Lora`, `IBM Plex Mono`), 1px hairline borders, instant search with `/` shortcut, and iframe document preview.
 - **Single Static Binary**: Written in Go with zero runtime dependencies. Serve any single HTML or Markdown page in the foreground with `pagebox serve <page>`.
 
 ---
@@ -122,7 +122,6 @@ Pagebox maintains a local index (`~/.pagebox/index.json`) that tracks every docu
 - **Dense Information Architecture**: Document table with live search filtering, status badges, file sizes, and relative sync timestamps.
 - **Keyboard-First Navigation**: Press `/` anywhere on the index to focus the search bar. Press `Escape` to clear.
 - **Top Bar & Iframe Isolation**: Documents render inside a clean viewport iframe with a `/pagebox` navigation bar and back arrow (`← /pagebox`) returning directly to the index.
-- **Automatic Theme Synchronization**: Dark and light modes seamlessly sync between the parent shell and embedded document.
 - **Direct Raw Access**: Add `?raw=1` to any document URL to bypass the viewer shell and inspect raw HTML directly.
 
 ### Health Diagnostics & Self-Healing

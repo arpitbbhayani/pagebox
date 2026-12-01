@@ -13,7 +13,7 @@ import (
 	"github.com/arpitbhayani/pagebox/internal/storage"
 )
 
-// GenerateIndexHTML generates the static HTML for index.html using the Array UI design system.
+// GenerateIndexHTML generates the static HTML for index.html.
 func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 	entries := idx.List()
 
@@ -69,12 +69,12 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 
 	portInfo := ""
 	if cfg.Port > 0 {
-		portInfo = fmt.Sprintf(`<span class="aui-pill aui-mono-pill">:port %d</span>`, cfg.Port)
+		portInfo = fmt.Sprintf(`<span class="pb-pill pb-mono-pill">:port %d</span>`, cfg.Port)
 	}
 
 	docsDirInfo := ""
 	if cfg.DocsDir != "" {
-		docsDirInfo = fmt.Sprintf(`<span class="aui-pill aui-mono-pill">%s</span>`, html.EscapeString(cfg.DocsDir))
+		docsDirInfo = fmt.Sprintf(`<span class="pb-pill pb-mono-pill">%s</span>`, html.EscapeString(cfg.DocsDir))
 	}
 
 	return fmt.Sprintf(`<!DOCTYPE html>
@@ -88,65 +88,33 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
-<script>
-(function() {
-	var saved = localStorage.getItem('aui-theme') || localStorage.getItem('theme');
-	var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-	document.documentElement.setAttribute('data-theme', theme);
-	if (theme === 'dark') {
-		document.documentElement.classList.add('dark');
-	} else {
-		document.documentElement.classList.remove('dark');
-	}
-	try {
-		localStorage.setItem('aui-theme', theme);
-		localStorage.setItem('theme', theme);
-	} catch(_) {}
-})();
-</script>
 <style>
 %s
 </style>
 </head>
 <body>
-<div class="aui-layout">
+<div class="pb-layout">
 	<!-- Navbar -->
-	<header class="aui-navbar">
-		<div class="aui-nav-inner">
-			<div class="aui-brand-group">
-				<a href="/" class="aui-brand">
-					<img src="https://github.com/user-attachments/assets/3ed0b526-191c-40be-ba63-7ce6a32188f4" alt="pagebox" class="aui-brand-icon">
-					<span class="aui-brand-symbol">/</span>pagebox
+	<header class="pb-navbar">
+		<div class="pb-nav-inner">
+			<div class="pb-brand-group">
+				<a href="/" class="pb-brand">
+					<img src="https://github.com/user-attachments/assets/3ed0b526-191c-40be-ba63-7ce6a32188f4" alt="pagebox" class="pb-brand-icon">
+					<span class="pb-brand-symbol">/</span>pagebox
 				</a>
 			</div>
-			<div class="aui-nav-tools">
-				<span class="aui-doc-counter">%d documents</span>
-				<button id="theme-btn" class="aui-theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
-					<svg class="aui-icon-sun" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-						<circle cx="12" cy="12" r="4"/>
-						<path d="M12 2v2"/>
-						<path d="M12 20v2"/>
-						<path d="m4.93 4.93 1.41 1.41"/>
-						<path d="m17.66 17.66 1.41 1.41"/>
-						<path d="M2 12h2"/>
-						<path d="M20 12h2"/>
-						<path d="m6.34 17.66-1.41 1.41"/>
-						<path d="m19.07 4.93-1.41 1.41"/>
-					</svg>
-					<svg class="aui-icon-moon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-						<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-					</svg>
-				</button>
+			<div class="pb-nav-tools">
+				<span class="pb-doc-counter">%d documents</span>
 			</div>
 		</div>
 	</header>
 
 	<!-- Main Content -->
-	<main class="aui-main">
+	<main class="pb-main">
 		<!-- Stats / Telemetry -->
-		<section class="aui-hero">
-			<div class="aui-telemetry-row">
-				<span class="aui-pill aui-pill-cached"><span class="aui-pill-dot"></span>%d cached</span>
+		<section class="pb-hero">
+			<div class="pb-telemetry-row">
+				<span class="pb-pill pb-pill-cached"><span class="pb-pill-dot"></span>%d cached</span>
 				%s
 				%s
 				%s
@@ -158,15 +126,15 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 		</section>
 
 		<!-- Search & Filter Controls -->
-		<section class="aui-controls-panel">
-			<div class="aui-search-box">
-				<span class="aui-search-icon">›</span>
-				<input type="text" id="search-input" class="aui-search-input" placeholder="Search documents... (press /)" autocomplete="off" spellcheck="false">
-				<kbd class="aui-kbd">/</kbd>
+		<section class="pb-controls-panel">
+			<div class="pb-search-box">
+				<span class="pb-search-icon">›</span>
+				<input type="text" id="search-input" class="pb-search-input" placeholder="Search documents... (press /)" autocomplete="off" spellcheck="false">
+				<kbd class="pb-kbd">/</kbd>
 			</div>
-			<div class="aui-filter-tabs">
-				<button type="button" class="aui-filter-btn active" data-filter="all">All <span class="aui-filter-count">(%d)</span></button>
-				<button type="button" class="aui-filter-btn" data-filter="cached">Cached <span class="aui-filter-count">(%d)</span></button>
+			<div class="pb-filter-tabs">
+				<button type="button" class="pb-filter-btn active" data-filter="all">All <span class="pb-filter-count">(%d)</span></button>
+				<button type="button" class="pb-filter-btn" data-filter="cached">Cached <span class="pb-filter-count">(%d)</span></button>
 				%s
 				%s
 				%s
@@ -174,32 +142,32 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 		</section>
 
 		<!-- Data Table -->
-		<div class="aui-table-container">
-			<table class="aui-table">
+		<div class="pb-table-container">
+			<table class="pb-table">
 				<thead>
 					<tr>
-						<th class="aui-th-doc">Document</th>
-						<th class="aui-th-state">State</th>
-						<th class="aui-th-size">Size</th>
-						<th class="aui-th-time">Last Synced</th>
-						<th class="aui-th-action"></th>
+						<th class="pb-th-doc">Document</th>
+						<th class="pb-th-state">State</th>
+						<th class="pb-th-size">Size</th>
+						<th class="pb-th-time">Last Synced</th>
+						<th class="pb-th-action"></th>
 					</tr>
 				</thead>
 				<tbody id="doc-tbody">
 					%s
 				</tbody>
 			</table>
-			<div id="empty-state" class="aui-empty-box" style="display: %s;">
-				<div class="aui-empty-glyph">∅</div>
-				<div class="aui-empty-title">No documents found</div>
-				<div class="aui-empty-hint">Try adjusting your search query or clear the active filter.</div>
+			<div id="empty-state" class="pb-empty-box" style="display: %s;">
+				<div class="pb-empty-glyph">∅</div>
+				<div class="pb-empty-title">No documents found</div>
+				<div class="pb-empty-hint">Try adjusting your search query or clear the active filter.</div>
 			</div>
 		</div>
 	</main>
 
 	<!-- Restrained Editorial Footer -->
-	<footer class="aui-footer">
-		<div class="aui-footer-inner">
+	<footer class="pb-footer">
+		<div class="pb-footer-inner">
 			<span>/pagebox · local-first document sync</span>
 			<span>explicit pull · push on change</span>
 		</div>
@@ -208,34 +176,12 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 
 <script>
 (function() {
-	// Theme toggle
-	var themeBtn = document.getElementById('theme-btn');
-	if (themeBtn) {
-		themeBtn.addEventListener('click', function() {
-			var current = document.documentElement.getAttribute('data-theme') ||
-				localStorage.getItem('aui-theme') ||
-				localStorage.getItem('theme') ||
-				(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-			var next = current === 'dark' ? 'light' : 'dark';
-			document.documentElement.setAttribute('data-theme', next);
-			if (next === 'dark') {
-				document.documentElement.classList.add('dark');
-			} else {
-				document.documentElement.classList.remove('dark');
-			}
-			try {
-				localStorage.setItem('aui-theme', next);
-				localStorage.setItem('theme', next);
-			} catch (_) {}
-		});
-	}
-
 	// Filter, search and collapsible folder tree
 	var searchInput = document.getElementById('search-input');
-	var filterBtns = document.querySelectorAll('.aui-filter-btn');
+	var filterBtns = document.querySelectorAll('.pb-filter-btn');
 	var tbody = document.getElementById('doc-tbody');
-	var folderRows = tbody.querySelectorAll('.aui-tr-folder');
-	var fileRows = tbody.querySelectorAll('.aui-tr-file');
+	var folderRows = tbody.querySelectorAll('.pb-tr-folder');
+	var fileRows = tbody.querySelectorAll('.pb-tr-file');
 	var emptyState = document.getElementById('empty-state');
 
 	var activeFilter = 'all';
@@ -303,7 +249,7 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 			var open = searching ? true : !isCollapsed(path);
 			fRow.setAttribute('data-expanded', open ? 'true' : 'false');
 			fRow.setAttribute('aria-expanded', open ? 'true' : 'false');
-			var caret = fRow.querySelector('.aui-folder-caret');
+			var caret = fRow.querySelector('.pb-folder-caret');
 			if (caret) caret.textContent = open ? '▾' : '▸';
 		});
 
@@ -323,11 +269,11 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 
 	folderRows.forEach(function(fRow) {
 		fRow.addEventListener('click', function(e) {
-			if (e.target.closest('.aui-copy-path-btn')) return;
+			if (e.target.closest('.pb-copy-path-btn')) return;
 			toggleFolder(fRow);
 		});
 		fRow.addEventListener('keydown', function(e) {
-			if (e.target.closest('.aui-copy-path-btn')) return;
+			if (e.target.closest('.pb-copy-path-btn')) return;
 			var path = fRow.getAttribute('data-folder-path');
 			if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
@@ -370,7 +316,7 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 		} else if (e.key === 'Enter' && document.activeElement === searchInput) {
 			for (var i = 0; i < fileRows.length; i++) {
 				if (fileRows[i].style.display !== 'none') {
-					var link = fileRows[i].querySelector('.aui-doc-link');
+					var link = fileRows[i].querySelector('.pb-doc-link');
 					if (link) {
 						window.location.href = link.href;
 						break;
@@ -400,11 +346,11 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 	}
 
 	tbody.addEventListener('click', function(e) {
-		var btn = e.target.closest('.aui-copy-path-btn');
+		var btn = e.target.closest('.pb-copy-path-btn');
 		if (!btn) return;
 		e.preventDefault();
 		e.stopPropagation();
-		var label = btn.querySelector('.aui-copy-path-label');
+		var label = btn.querySelector('.pb-copy-path-label');
 		var original = label ? label.textContent : '';
 		copyText(btn.getAttribute('data-path')).then(function() {
 			btn.classList.add('copied');
@@ -421,10 +367,10 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 
 	// Lazy load placeholder documents when clicked from index
 	tbody.addEventListener('click', function(e) {
-		var link = e.target.closest('.aui-doc-link, .aui-action-btn');
+		var link = e.target.closest('.pb-doc-link, .pb-action-btn');
 		if (!link) return;
 
-		var row = link.closest('.aui-tr-file');
+		var row = link.closest('.pb-tr-file');
 		if (!row) return;
 
 		var state = (row.getAttribute('data-state') || '').toLowerCase();
@@ -432,8 +378,8 @@ func GenerateIndexHTML(cfg pbconfig.Config, idx *index.Store) string {
 
 		if (state === 'placeholder') {
 			e.preventDefault();
-			var actionBtn = row.querySelector('.aui-action-btn');
-			var docLink = row.querySelector('.aui-doc-link');
+			var actionBtn = row.querySelector('.pb-action-btn');
+			var docLink = row.querySelector('.pb-doc-link');
 			if (actionBtn) {
 				actionBtn.textContent = 'Loading...';
 				actionBtn.style.opacity = '0.7';

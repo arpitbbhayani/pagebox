@@ -184,7 +184,7 @@ func (s *Server) serveSingleFile(w http.ResponseWriter, r *http.Request) {
 	if isMarkdown {
 		frameURL = "/?render=1"
 	}
-	pill := `<span class="aui-pill aui-pill-cached"><span class="aui-pill-dot"></span><span>local</span></span>`
+	pill := `<span class="pb-pill pb-pill-cached"><span class="pb-pill-dot"></span><span>local</span></span>`
 	w.Write([]byte(renderViewerPage(s.singlePageID, displayTitle, pill, rawURL, `src="`+html.EscapeString(frameURL)+`"`)))
 }
 
@@ -462,16 +462,16 @@ func (s *Server) serveDocumentViewer(w http.ResponseWriter, r *http.Request, id 
 		frameURL = "/" + escapeURLPath(id) + "?render=1"
 	}
 
-	pill := fmt.Sprintf(`<span class="aui-pill aui-pill-%s">
-				<span class="aui-pill-dot"></span>
+	pill := fmt.Sprintf(`<span class="pb-pill pb-pill-%s">
+				<span class="pb-pill-dot"></span>
 				<span>%s</span>
 			</span>`, html.EscapeString(state), html.EscapeString(state))
 
 	w.Write([]byte(renderViewerPage(id, displayTitle, pill, rawURL, `src="`+html.EscapeString(frameURL)+`"`)))
 }
 
-// renderViewerPage builds the viewer shell (the /pagebox header bar, theme toggle and
-// framed document). frameAttr is the iframe's src="..." or srcdoc="..." attribute.
+// renderViewerPage builds the viewer shell (the /pagebox header bar and framed document).
+// frameAttr is the iframe's src="..." or srcdoc="..." attribute.
 func renderViewerPage(id, displayTitle, pillHTML, rawURL, frameAttr string) string {
 	escapedID := html.EscapeString(displayTitle)
 	breadcrumbs := renderBreadcrumbs(id, displayTitle)
@@ -492,21 +492,6 @@ func renderViewerPage(id, displayTitle, pillHTML, rawURL, frameAttr string) stri
 if (window.self !== window.top) {
 	window.top.location.href = window.location.pathname;
 }
-
-(function() {
-	var saved = localStorage.getItem('aui-theme') || localStorage.getItem('theme');
-	var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-	document.documentElement.setAttribute('data-theme', theme);
-	if (theme === 'dark') {
-		document.documentElement.classList.add('dark');
-	} else {
-		document.documentElement.classList.remove('dark');
-	}
-	try {
-		localStorage.setItem('aui-theme', theme);
-		localStorage.setItem('theme', theme);
-	} catch(_) {}
-})();
 </script>
 <style>
 %s
@@ -518,28 +503,28 @@ html, body {
 	width: 100%%;
 	height: 100%%;
 	overflow: hidden;
-	background: var(--aui-bg);
-	color: var(--aui-text);
-	font-family: var(--aui-font-sans);
+	background: var(--pb-bg);
+	color: var(--pb-text);
+	font-family: var(--pb-font-sans);
 	-webkit-font-smoothing: antialiased;
 }
 
-.aui-viewer {
+.pb-viewer {
 	display: flex;
 	flex-direction: column;
 	width: 100vw;
 	height: 100vh;
 }
 
-/* Same bar as the index page's .aui-navbar / .aui-nav-inner so the navbar never changes width */
-.aui-viewer-header {
-	border-bottom: 1px solid var(--aui-border);
-	background: var(--aui-bg-card);
+/* Same bar as the index page's .pb-navbar / .pb-nav-inner so the navbar never changes width */
+.pb-viewer-header {
+	border-bottom: 1px solid var(--pb-border);
+	background: var(--pb-bg-card);
 	flex-shrink: 0;
 	z-index: 50;
 }
 
-.aui-viewer-header-inner {
+.pb-viewer-header-inner {
 	max-width: 1080px;
 	margin: 0 auto;
 	padding: 0 24px;
@@ -550,7 +535,7 @@ html, body {
 	justify-content: space-between;
 }
 
-.aui-header-left {
+.pb-header-left {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -558,15 +543,15 @@ html, body {
 	overflow: hidden;
 }
 
-.aui-back-link {
+.pb-back-link {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 	text-decoration: none;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 13.5px;
 	font-weight: 600;
-	color: var(--aui-text);
+	color: var(--pb-text);
 	padding: 4px 8px;
 	border-radius: 4px;
 	border: 1px solid transparent;
@@ -574,214 +559,127 @@ html, body {
 	white-space: nowrap;
 }
 
-.aui-back-link:hover {
-	background: var(--aui-bg-subtle);
-	border-color: var(--aui-border);
-	color: var(--aui-crimson);
+.pb-back-link:hover {
+	background: var(--pb-bg-subtle);
+	border-color: var(--pb-border);
+	color: var(--pb-crimson);
 }
 
-.aui-back-arrow {
-	color: var(--aui-crimson);
+.pb-back-arrow {
+	color: var(--pb-crimson);
 	font-size: 14px;
 	line-height: 1;
 	transition: transform 0.15s ease;
 }
 
-.aui-back-link:hover .aui-back-arrow {
+.pb-back-link:hover .pb-back-arrow {
 	transform: translateX(-3px);
 }
 
-.aui-header-brand-name {
+.pb-header-brand-name {
 	letter-spacing: -0.01em;
 }
 
-.aui-header-sep {
-	color: var(--aui-text-faint);
-	font-family: var(--aui-font-mono);
+.pb-header-sep {
+	color: var(--pb-text-faint);
+	font-family: var(--pb-font-mono);
 	font-size: 13px;
 	user-select: none;
 }
 
-.aui-header-doc-title {
-	font-family: var(--aui-font-mono);
+.pb-header-doc-title {
+	font-family: var(--pb-font-mono);
 	font-size: 13px;
 	font-weight: 500;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.aui-header-right {
+.pb-header-right {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	flex-shrink: 0;
 }
 
-.aui-raw-btn {
+.pb-raw-btn {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 11.5px;
 	padding: 3px 8px;
 	border-radius: 4px;
-	background: var(--aui-bg-subtle);
-	border: 1px solid var(--aui-border);
-	color: var(--aui-text-muted);
+	background: var(--pb-bg-subtle);
+	border: 1px solid var(--pb-border);
+	color: var(--pb-text-muted);
 	text-decoration: none;
 	transition: all 0.15s ease;
 }
 
-.aui-raw-btn:hover {
-	color: var(--aui-text);
-	border-color: var(--aui-border-subtle);
-	background: var(--aui-bg-hover);
+.pb-raw-btn:hover {
+	color: var(--pb-text);
+	border-color: var(--pb-border-subtle);
+	background: var(--pb-bg-hover);
 }
 
-.aui-frame-container {
+.pb-frame-container {
 	flex: 1;
 	width: 100%%;
 	height: calc(100vh - 53px);
 	position: relative;
-	background: var(--aui-bg);
+	background: var(--pb-bg);
 }
 
-.aui-doc-iframe {
+.pb-doc-iframe {
 	width: 100%%;
 	height: 100%%;
 	border: none;
 	display: block;
-	background: var(--aui-bg);
+	background: var(--pb-bg);
 }
 </style>
 </head>
 <body>
-<div class="aui-viewer">
+<div class="pb-viewer">
 	<!-- Fixed Header: "/pagebox" with back arrow taking to index -->
-	<header class="aui-viewer-header">
-		<div class="aui-viewer-header-inner">
-		<div class="aui-header-left">
-			<a href="/" class="aui-back-link" title="Return to Index">
-				<span class="aui-back-arrow">←</span>
-				<img src="https://github.com/user-attachments/assets/3ed0b526-191c-40be-ba63-7ce6a32188f4" alt="pagebox" class="aui-brand-icon">
-				<span class="aui-header-brand-name">/pagebox</span>
+	<header class="pb-viewer-header">
+		<div class="pb-viewer-header-inner">
+		<div class="pb-header-left">
+			<a href="/" class="pb-back-link" title="Return to Index">
+				<span class="pb-back-arrow">←</span>
+				<img src="https://github.com/user-attachments/assets/3ed0b526-191c-40be-ba63-7ce6a32188f4" alt="pagebox" class="pb-brand-icon">
+				<span class="pb-header-brand-name">/pagebox</span>
 			</a>
-			<span class="aui-header-sep">/</span>
+			<span class="pb-header-sep">/</span>
 			%s
 		</div>
-		<div class="aui-header-right">
+		<div class="pb-header-right">
 			%s
-			<a href="%s" target="_blank" class="aui-raw-btn" title="Open raw document in new tab">raw ↗</a>
-			<button id="theme-btn" class="aui-theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
-				<svg class="aui-icon-sun" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-					<circle cx="12" cy="12" r="4"/>
-					<path d="M12 2v2"/>
-					<path d="M12 20v2"/>
-					<path d="m4.93 4.93 1.41 1.41"/>
-					<path d="m17.66 17.66 1.41 1.41"/>
-					<path d="M2 12h2"/>
-					<path d="M20 12h2"/>
-					<path d="m6.34 17.66-1.41 1.41"/>
-					<path d="m19.07 4.93-1.41 1.41"/>
-				</svg>
-				<svg class="aui-icon-moon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-					<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-				</svg>
-			</button>
+			<a href="%s" target="_blank" class="pb-raw-btn" title="Open raw document in new tab">raw ↗</a>
 		</div>
 		</div>
 	</header>
 
 	<!-- Document Body: Loaded in an iframe -->
-	<div class="aui-frame-container">
-		<div id="frame-loader" class="aui-frame-loader">
-			<span class="aui-loader-spinner"></span>
+	<div class="pb-frame-container">
+		<div id="frame-loader" class="pb-frame-loader">
+			<span class="pb-loader-spinner"></span>
 			<span>Streaming document...</span>
 		</div>
-		<iframe id="doc-frame" class="aui-doc-iframe" %s title="%s" onload="onFrameLoaded(this)"></iframe>
+		<iframe id="doc-frame" class="pb-doc-iframe" %s title="%s" onload="onFrameLoaded(this)"></iframe>
 	</div>
 </div>
 
 <script>
 (function() {
-	var themeBtn = document.getElementById('theme-btn');
 	var frame = document.getElementById('doc-frame');
-
-	function getTheme() {
-		return document.documentElement.getAttribute('data-theme') ||
-			localStorage.getItem('aui-theme') ||
-			localStorage.getItem('theme') ||
-			(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-	}
-
-	function applyThemeToFrame(theme) {
-		if (!frame) return;
-		try {
-			if (frame.contentDocument && frame.contentDocument.documentElement) {
-				var docEl = frame.contentDocument.documentElement;
-				docEl.setAttribute('data-theme', theme);
-				if (theme === 'dark') {
-					docEl.classList.add('dark');
-				} else {
-					docEl.classList.remove('dark');
-				}
-				docEl.style.colorScheme = theme;
-
-				// Bridge CSS variables so both Pagebox tokens and document tokens match
-				var bridge = frame.contentDocument.getElementById('pagebox-theme-bridge');
-				if (!bridge && frame.contentDocument.head) {
-					bridge = frame.contentDocument.createElement('style');
-					bridge.id = 'pagebox-theme-bridge';
-					frame.contentDocument.head.appendChild(bridge);
-				}
-				if (bridge) {
-					if (theme === 'dark') {
-						bridge.textContent = ':root, [data-theme="dark"], .dark {' +
-							'--aui-bg: #111113; --aui-bg-primary: #111113;' +
-							'--aui-bg-card: #18181b; --aui-bg-secondary: #18181b;' +
-							'--aui-bg-subtle: #141416; --aui-bg-tertiary: #222226;' +
-							'--aui-bg-hover: #222227;' +
-							'--aui-border: #27272c; --aui-border-color: #27272c;' +
-							'--aui-border-subtle: #1f1f23; --aui-border-light: #1f1f24;' +
-							'--aui-text: #d6d6dc; --aui-text-primary: #d6d6dc;' +
-							'--aui-text-muted: #8e8d98; --aui-text-faint: #5a5963;' +
-							'--aui-crimson: #e5000f; --aui-primary: #e5000f;' +
-							'color-scheme: dark;' +
-						'}';
-					} else {
-						bridge.textContent = ':root, [data-theme="light"] {' +
-							'--aui-bg: #f9f8f5; --aui-bg-primary: #faf9f5;' +
-							'--aui-bg-card: #ffffff; --aui-bg-secondary: #ffffff;' +
-							'--aui-bg-subtle: #f2f0eb; --aui-bg-tertiary: #f2efe6;' +
-							'--aui-bg-hover: #eae7df;' +
-							'--aui-border: #dfded9; --aui-border-color: #e5e0d3;' +
-							'--aui-border-subtle: #e8e6e0; --aui-border-light: #eee9dd;' +
-							'--aui-text: #2b2a30; --aui-text-primary: #2d2c33;' +
-							'--aui-text-muted: #6b6964; --aui-text-faint: #9c9a92;' +
-							'--aui-crimson: #e5000f; --aui-primary: #e5000f;' +
-							'color-scheme: light;' +
-						'}';
-					}
-				}
-			}
-			if (frame.contentWindow) {
-				try {
-					frame.contentWindow.localStorage.setItem('theme', theme);
-					frame.contentWindow.localStorage.setItem('aui-theme', theme);
-				} catch (_) {}
-				frame.contentWindow.postMessage({ type: 'theme', theme: theme }, '*');
-			}
-		} catch (e) {}
-	}
 
 	window.onFrameLoaded = function(f) {
 		var loader = document.getElementById('frame-loader');
 		if (loader) { loader.style.display = 'none'; }
-
-		var theme = getTheme();
-		applyThemeToFrame(theme);
 
 		try {
 			if (f && f.contentDocument && f.contentDocument.title) {
@@ -789,38 +687,6 @@ html, body {
 			}
 		} catch (e) {}
 	};
-
-	// Polling check to apply theme during earliest DOM construction of the iframe
-	var checkInterval = setInterval(function() {
-		try {
-			if (frame && frame.contentDocument && frame.contentDocument.documentElement) {
-				var docEl = frame.contentDocument.documentElement;
-				var theme = getTheme();
-				if (docEl.getAttribute('data-theme') !== theme || (theme === 'dark' && !docEl.classList.contains('dark'))) {
-					applyThemeToFrame(theme);
-				}
-			}
-		} catch (e) {}
-	}, 10);
-	setTimeout(function() { clearInterval(checkInterval); }, 3000);
-
-	if (themeBtn) {
-		themeBtn.addEventListener('click', function() {
-			var current = getTheme();
-			var next = current === 'dark' ? 'light' : 'dark';
-			document.documentElement.setAttribute('data-theme', next);
-			if (next === 'dark') {
-				document.documentElement.classList.add('dark');
-			} else {
-				document.documentElement.classList.remove('dark');
-			}
-			try {
-				localStorage.setItem('aui-theme', next);
-				localStorage.setItem('theme', next);
-			} catch (_) {}
-			applyThemeToFrame(next);
-		});
-	}
 
 	if (frame) {
 		frame.addEventListener('load', function() {
@@ -956,7 +822,7 @@ func renderMarkdownPage(id, content string, standalone bool) string {
 
 	var headerHTML string
 	if t, ok := meta["title"]; ok && strings.TrimSpace(t) != "" && !startsWithH1(cleanMarkdown) {
-		headerHTML = fmt.Sprintf(`<header class="aui-prose-header"><h1 class="aui-prose-title">%s</h1></header>`,
+		headerHTML = fmt.Sprintf(`<header class="pb-prose-header"><h1 class="pb-prose-title">%s</h1></header>`,
 			html.EscapeString(strings.TrimSpace(t)))
 	}
 
@@ -985,325 +851,307 @@ func renderMarkdownPage(id, content string, standalone bool) string {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
-<script>
-(function() {
-	var saved = localStorage.getItem('aui-theme') || localStorage.getItem('theme');
-	var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-	document.documentElement.setAttribute('data-theme', theme);
-	if (theme === 'dark') {
-		document.documentElement.classList.add('dark');
-	} else {
-		document.documentElement.classList.remove('dark');
-	}
-	try {
-		localStorage.setItem('aui-theme', theme);
-		localStorage.setItem('theme', theme);
-	} catch(_) {}
-})();
-</script>
 <style>
 %s
 
-/* Refined Editorial Markdown Styles */
-:root {
-	--aui-font-prose: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-}
-
+/* Editorial Markdown Styles (ape-explain palette & typography) */
 html, body {
 	margin: 0;
 	padding: 0;
-	background: var(--aui-bg);
-	color: var(--aui-text);
-	font-family: var(--aui-font-prose);
-	line-height: 1.75;
+	background: var(--pb-bg);
+	color: var(--pb-text);
+	font-family: var(--pb-font-sans);
+	line-height: 1.65;
 	-webkit-font-smoothing: antialiased;
 }
 
-.aui-doc-layout {
+.pb-doc-layout {
 	max-width: 1080px;
 	margin: 0 auto;
 	padding: 40px 24px 96px;
 	box-sizing: border-box;
 }
 
-.aui-prose-container {
+.pb-prose-container {
 	width: 100%%;
 }
 
-.aui-prose {
+.pb-prose {
 	font-size: 16px;
 	line-height: 1.75;
-	color: var(--aui-text);
+	color: var(--pb-text);
 	word-break: break-word;
 }
 
-.aui-prose > *:first-child {
+.pb-prose > *:first-child {
 	margin-top: 0 !important;
 }
 
 /* Document Header */
-.aui-prose-header {
+.pb-prose-header {
 	margin-bottom: 24px;
 }
 
-.aui-prose-title {
-	font-family: var(--aui-font-prose);
+.pb-prose-title {
+	font-family: var(--pb-font-prose);
 	font-size: 36px;
 	font-weight: 700;
 	letter-spacing: -0.025em;
 	line-height: 1.2;
-	color: var(--aui-text);
+	color: var(--pb-text);
 	margin: 0 0 16px 0 !important;
 }
 
 /* Subtitle and Author Byline */
-.aui-prose-subtitle {
+.pb-prose-subtitle {
 	font-size: 18.5px;
 	line-height: 1.55;
-	color: var(--aui-text);
+	color: var(--pb-text);
 	font-weight: 500;
 	margin-top: 0;
 	margin-bottom: 12px;
 }
 
-.aui-prose-byline {
+.pb-prose-byline {
 	font-size: 13.5px;
 	line-height: 1.5;
-	color: var(--aui-text-muted);
-	font-family: var(--aui-font-mono);
+	color: var(--pb-text-muted);
+	font-family: var(--pb-font-mono);
 	margin-top: 0;
 	margin-bottom: 36px;
 	padding-bottom: 20px;
-	border-bottom: 1px solid var(--aui-border-subtle);
+	border-bottom: 1px solid var(--pb-border-subtle);
 }
 
 /* Headings */
-.aui-prose h1, .aui-prose h2, .aui-prose h3, .aui-prose h4, .aui-prose h5, .aui-prose h6 {
-	font-family: var(--aui-font-prose);
-	color: var(--aui-text);
+.pb-prose h1, .pb-prose h2, .pb-prose h3, .pb-prose h4, .pb-prose h5, .pb-prose h6 {
+	font-family: var(--pb-font-prose);
+	color: var(--pb-text);
 	letter-spacing: -0.02em;
 	line-height: 1.28;
 	position: relative;
 	scroll-margin-top: 28px;
 }
 
-.aui-prose h1 {
+.pb-prose h1 {
 	font-size: 32px;
 	font-weight: 700;
 	margin-top: 48px;
 	margin-bottom: 20px;
 }
 
-.aui-prose h2 {
+.pb-prose h2 {
 	font-size: 23px;
 	font-weight: 600;
 	margin-top: 48px;
 	margin-bottom: 16px;
 }
 
-.aui-prose h3 {
+.pb-prose h3 {
 	font-size: 17.5px;
 	font-weight: 600;
 	margin-top: 32px;
 	margin-bottom: 12px;
 }
 
-.aui-prose h4, .aui-prose h5, .aui-prose h6 {
+.pb-prose h4, .pb-prose h5, .pb-prose h6 {
 	font-size: 14px;
 	font-weight: 600;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	margin-top: 24px;
 	margin-bottom: 8px;
 }
 
-.aui-heading-anchor {
+.pb-heading-anchor {
 	opacity: 0;
 	margin-left: 8px;
-	color: var(--aui-text-faint);
+	color: var(--pb-text-faint);
 	text-decoration: none !important;
 	font-weight: 400;
 	font-size: 0.85em;
 	transition: opacity 0.15s ease, color 0.15s ease;
 }
 
-.aui-prose h1:hover .aui-heading-anchor,
-.aui-prose h2:hover .aui-heading-anchor,
-.aui-prose h3:hover .aui-heading-anchor,
-.aui-prose h4:hover .aui-heading-anchor {
+.pb-prose h1:hover .pb-heading-anchor,
+.pb-prose h2:hover .pb-heading-anchor,
+.pb-prose h3:hover .pb-heading-anchor,
+.pb-prose h4:hover .pb-heading-anchor {
 	opacity: 1;
 }
 
-.aui-heading-anchor:hover {
-	color: var(--aui-crimson) !important;
+.pb-heading-anchor:hover {
+	color: var(--pb-crimson) !important;
 }
 
 /* Paragraphs & Text */
-.aui-prose p {
+.pb-prose p {
 	margin-top: 0;
 	margin-bottom: 20px;
 }
 
-.aui-prose a {
-	color: var(--aui-blue);
+.pb-prose a {
+	color: var(--pb-blue);
 	text-decoration: underline;
 	text-decoration-thickness: 1px;
 	text-underline-offset: 2.5px;
-	text-decoration-color: var(--aui-blue-border);
+	text-decoration-color: var(--pb-blue-border);
 	transition: all 0.15s ease;
 }
 
-.aui-prose a:hover {
-	color: var(--aui-crimson);
-	text-decoration-color: var(--aui-crimson);
+.pb-prose a:hover {
+	color: var(--pb-crimson);
+	text-decoration-color: var(--pb-crimson);
 }
 
-.aui-prose strong {
+.pb-prose strong {
 	font-weight: 600;
-	color: var(--aui-text);
+	color: var(--pb-text);
 }
 
-.aui-prose em {
-	font-family: var(--aui-font-serif);
+.pb-prose em {
+	font-family: var(--pb-font-serif);
 	font-style: italic;
 }
 
 /* Blockquotes */
-.aui-prose blockquote {
+.pb-prose blockquote {
 	margin: 28px 0;
 	padding: 14px 22px;
-	background: var(--aui-bg-subtle);
-	border-left: 3px solid var(--aui-crimson);
+	background: var(--pb-bg-subtle);
+	border-left: 3px solid var(--pb-crimson);
 	border-radius: 0 4px 4px 0;
-	font-family: var(--aui-font-serif);
+	font-family: var(--pb-font-serif);
 	font-style: italic;
 	font-size: 16.5px;
 	line-height: 1.7;
-	color: var(--aui-text);
+	color: var(--pb-text);
 }
 
-.aui-prose blockquote p {
+.pb-prose blockquote p {
 	margin: 0;
 }
 
-.aui-prose blockquote p + p {
+.pb-prose blockquote p + p {
 	margin-top: 10px;
 }
 
-/* Inline Code & Blocks */
-.aui-prose code {
-	font-family: var(--aui-font-mono);
-	font-size: 13px;
-	background: var(--aui-bg-subtle);
-	border: 1px solid var(--aui-border);
-	border-radius: 4px;
-	padding: 2px 6px;
-	color: var(--aui-text);
+/* Inline Code & Blocks (ape-explain style: dark pre surface, uniform mono text) */
+.pb-prose code {
+	font-family: var(--pb-font-mono);
+	font-size: 0.88em;
+	background: var(--pb-code-bg);
+	border: 1px solid var(--pb-border);
+	border-radius: 3px;
+	padding: 0.15em 0.35em;
+	color: var(--pb-code-text);
 	white-space: nowrap;
 }
 
-.aui-prose pre code {
+.pb-prose pre code {
 	white-space: pre;
 }
 
-.aui-prose pre {
+.pb-prose pre {
 	position: relative;
-	background: var(--aui-bg-subtle);
-	border: 1px solid var(--aui-border);
-	border-radius: 6px;
-	padding: 18px 20px;
-	margin: 24px 0;
+	background: var(--pb-pre-bg);
+	color: var(--pb-pre-text);
+	border: 1px solid var(--pb-border);
+	border-radius: 8px;
+	padding: 14px 16px;
+	margin: 20px 0;
 	overflow-x: auto;
-	line-height: 1.55;
+	tab-size: 2;
+	line-height: 1.6;
 }
 
-.aui-prose pre code {
-	background: none;
+.pb-prose pre code {
+	background: transparent;
 	border: none;
 	padding: 0;
-	font-size: 13.5px;
-	color: var(--aui-text);
+	font-size: 0.9rem;
+	color: inherit;
 }
 
-.aui-code-copy-btn {
+.pb-code-copy-btn {
 	position: absolute;
 	top: 8px;
 	right: 8px;
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 11px;
 	padding: 3px 8px;
 	border-radius: 4px;
-	background: var(--aui-bg-card);
-	border: 1px solid var(--aui-border);
-	color: var(--aui-text-muted);
+	background: var(--pb-bg-card);
+	border: 1px solid var(--pb-border);
+	color: var(--pb-text-muted);
 	cursor: pointer;
 	opacity: 0.7;
 	transition: all 0.15s ease;
 	user-select: none;
 }
 
-.aui-prose pre:hover .aui-code-copy-btn {
+.pb-prose pre:hover .pb-code-copy-btn {
 	opacity: 1;
 }
 
-.aui-code-copy-btn:hover {
-	color: var(--aui-text);
-	border-color: var(--aui-crimson);
+.pb-code-copy-btn:hover {
+	color: var(--pb-text);
+	border-color: var(--pb-crimson);
 }
 
-.aui-code-copy-btn.copied {
-	color: var(--aui-emerald);
-	border-color: var(--aui-emerald);
+.pb-code-copy-btn.copied {
+	color: var(--pb-emerald);
+	border-color: var(--pb-emerald);
 	opacity: 1;
 }
 
 /* Lists */
-.aui-prose ul, .aui-prose ol {
+.pb-prose ul, .pb-prose ol {
 	padding-left: 24px;
 	margin: 0 0 22px;
 }
 
-.aui-prose li {
+.pb-prose li {
 	margin: 8px 0;
 	line-height: 1.7;
 }
 
-.aui-prose ol > li {
+.pb-prose ol > li {
 	padding-left: 4px;
 }
 
-.aui-prose ol > li::marker {
-	font-family: var(--aui-font-mono);
+.pb-prose ol > li::marker {
+	font-family: var(--pb-font-mono);
 	font-weight: 600;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 }
 
-.aui-prose li > ul, .aui-prose li > ol {
+.pb-prose li > ul, .pb-prose li > ol {
 	margin-top: 6px;
 	margin-bottom: 6px;
 }
 
-.aui-prose input[type="checkbox"] {
-	accent-color: var(--aui-crimson);
+.pb-prose input[type="checkbox"] {
+	accent-color: var(--pb-crimson);
 	margin-right: 6px;
 }
 
 /* Clean Editorial Tables */
-.aui-table-wrap {
+.pb-table-wrap {
 	width: 100%%;
 	overflow-x: auto;
 	margin: 32px 0;
 	-webkit-overflow-scrolling: touch;
-	border: 1px solid var(--aui-border);
+	border: 1px solid var(--pb-border);
 	border-radius: 6px;
-	background: var(--aui-bg-card);
+	background: var(--pb-bg-card);
 }
 
-.aui-table-wrap table {
+.pb-table-wrap table {
 	width: 100%%;
 	border-collapse: collapse;
 	margin: 0 !important;
@@ -1312,50 +1160,50 @@ html, body {
 	line-height: 1.5;
 }
 
-.aui-table-wrap th {
-	background: var(--aui-bg-subtle);
-	font-family: var(--aui-font-mono);
+.pb-table-wrap th {
+	background: var(--pb-bg-subtle);
+	font-family: var(--pb-font-mono);
 	font-size: 11.5px;
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 	padding: 10px 16px;
-	border-bottom: 1px solid var(--aui-border);
+	border-bottom: 1px solid var(--pb-border);
 	text-align: left;
 	white-space: nowrap;
 }
 
-.aui-table-wrap td {
+.pb-table-wrap td {
 	padding: 12px 16px;
-	border-bottom: 1px solid var(--aui-border-subtle);
-	color: var(--aui-text);
+	border-bottom: 1px solid var(--pb-border-subtle);
+	color: var(--pb-text);
 	font-size: 13.5px;
 	line-height: 1.55;
 	vertical-align: top;
 }
 
-.aui-table-wrap tr:last-child td {
+.pb-table-wrap tr:last-child td {
 	border-bottom: none;
 }
 
-.aui-table-wrap tr:hover td {
-	background: var(--aui-bg-subtle);
+.pb-table-wrap tr:hover td {
+	background: var(--pb-bg-subtle);
 }
 
 /* Horizontal Rule */
-.aui-prose hr {
+.pb-prose hr {
 	border: none;
-	border-top: 1px solid var(--aui-border);
+	border-top: 1px solid var(--pb-border);
 	margin: 40px 0;
 }
 
 /* Images */
-.aui-prose img {
+.pb-prose img {
 	max-width: 100%%;
 	height: auto;
 	border-radius: 4px;
-	border: 1px solid var(--aui-border);
+	border: 1px solid var(--pb-border);
 	margin: 20px 0;
 }
 
@@ -1369,7 +1217,7 @@ html, body {
 .pb-math-wrap { margin: 16px 0; overflow-x: auto; text-align: center; }
 
 @media (max-width: 768px) {
-	.aui-doc-layout {
+	.pb-doc-layout {
 		padding: 24px 16px 64px;
 	}
 }
@@ -1377,12 +1225,12 @@ html, body {
 %s
 </head>
 <body>
-<div class="aui-doc-layout">
-	<div class="aui-prose-container">
-		<article class="aui-prose" id="content">
+<div class="pb-doc-layout">
+	<div class="pb-prose-container">
+		<article class="pb-prose" id="content">
 			%s
 			<div id="prose-body">
-				<div style="font-family: var(--aui-font-mono); color: var(--aui-text-muted); font-size: 13px;">Rendering document...</div>
+				<div style="font-family: var(--pb-font-mono); color: var(--pb-text-muted); font-size: 13px;">Rendering document...</div>
 			</div>
 		</article>
 	</div>
@@ -1430,7 +1278,7 @@ html, body {
 					enhanceProse();
 				})
 				.catch(function(err) {
-					bodyEl.innerHTML = '<p style="color:var(--aui-rose);">Failed to render markdown: ' + err + '</p>';
+					bodyEl.innerHTML = '<p style="color:var(--pb-rose);">Failed to render markdown: ' + err + '</p>';
 				});
 			return;
 		}
@@ -1550,8 +1398,7 @@ html, body {
 		var holders = document.querySelectorAll('.pb-mermaid');
 		if (!holders.length) return;
 		loadMermaid().then(function(mermaid) {
-			var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-			mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
+			mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
 			holders.forEach(function(h) {
 				var src = h.getAttribute('data-src');
 				mermaid.render('pb-mermaid-' + (mermaidCount++), src).then(function(res) {
@@ -1584,10 +1431,10 @@ html, body {
 		var firstH2 = contentEl.querySelector('h2');
 		var firstP = contentEl.querySelector('#prose-body > p:first-of-type');
 		if (firstP && (!firstH2 || (firstP.compareDocumentPosition(firstH2) & Node.DOCUMENT_POSITION_FOLLOWING))) {
-			firstP.classList.add('aui-prose-subtitle');
+			firstP.classList.add('pb-prose-subtitle');
 			var secondP = firstP.nextElementSibling;
 			if (secondP && secondP.tagName === 'P' && (!firstH2 || (secondP.compareDocumentPosition(firstH2) & Node.DOCUMENT_POSITION_FOLLOWING))) {
-				secondP.classList.add('aui-prose-byline');
+				secondP.classList.add('pb-prose-byline');
 			}
 		}
 
@@ -1602,9 +1449,9 @@ html, body {
 					.replace(/\s+/g, '-');
 				if (slug) h.id = slug;
 			}
-			if (h.id && !h.querySelector('.aui-heading-anchor') && !h.classList.contains('aui-prose-title')) {
+			if (h.id && !h.querySelector('.pb-heading-anchor') && !h.classList.contains('pb-prose-title')) {
 				var a = document.createElement('a');
-				a.className = 'aui-heading-anchor';
+				a.className = 'pb-heading-anchor';
 				a.href = '#' + h.id;
 				a.setAttribute('aria-label', 'Link to section');
 				a.textContent = '#';
@@ -1615,30 +1462,30 @@ html, body {
 
 		// Wrap tables for responsive horizontal scrolling
 		contentEl.querySelectorAll('table').forEach(function(table) {
-			if (table.parentElement && table.parentElement.classList.contains('aui-table-wrap')) return;
+			if (table.parentElement && table.parentElement.classList.contains('pb-table-wrap')) return;
 			var wrap = document.createElement('div');
-			wrap.className = 'aui-table-wrap';
+			wrap.className = 'pb-table-wrap';
 			table.parentNode.insertBefore(wrap, table);
 			wrap.appendChild(table);
 		});
 
 		// Add copy buttons to pre blocks
 		contentEl.querySelectorAll('pre').forEach(function(pre) {
-			if (pre.querySelector('.aui-code-copy-btn')) return;
+			if (pre.querySelector('.pb-code-copy-btn')) return;
 			var btn = document.createElement('button');
-			btn.className = 'aui-code-copy-btn';
+			btn.className = 'pb-code-copy-btn';
 			btn.type = 'button';
 			btn.title = 'Copy code';
-			btn.innerHTML = '<span class="aui-copy-text">Copy</span>';
+			btn.innerHTML = '<span class="pb-copy-text">Copy</span>';
 			btn.addEventListener('click', function() {
 				var code = pre.querySelector('code');
 				var text = code ? code.innerText : pre.innerText;
 				navigator.clipboard.writeText(text).then(function() {
 					btn.classList.add('copied');
-					btn.querySelector('.aui-copy-text').textContent = 'Copied!';
+					btn.querySelector('.pb-copy-text').textContent = 'Copied!';
 					setTimeout(function() {
 						btn.classList.remove('copied');
-						btn.querySelector('.aui-copy-text').textContent = 'Copy';
+						btn.querySelector('.pb-copy-text').textContent = 'Copy';
 					}, 2000);
 				});
 			});
@@ -1681,20 +1528,6 @@ html, body {
 			}
 		}
 	}
-
-	// Listen for theme mutations from parent viewer frame
-	var observer = new MutationObserver(function(mutations) {
-		mutations.forEach(function(mutation) {
-			if (mutation.type === 'attributes' && mutation.attributeName === 'data-theme') {
-				var theme = document.documentElement.getAttribute('data-theme');
-				if (theme) {
-					localStorage.setItem('aui-theme', theme);
-					drawMermaid();
-				}
-			}
-		});
-	});
-	observer.observe(document.documentElement, { attributes: true });
 
 	// Initial render
 	renderMarkdown();
@@ -1739,21 +1572,21 @@ func (s *Server) serveNotFound(w http.ResponseWriter, r *http.Request, id string
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 %s
-body { margin: 0; background: var(--aui-bg); color: var(--aui-text); font-family: var(--aui-font-sans); }
-.aui-center { max-width: 600px; margin: 80px auto; padding: 24px; text-align: center; }
-.aui-card-box { background: var(--aui-bg-card); border: 1px solid var(--aui-border); border-radius: 4px; padding: 36px 24px; }
-.aui-error-code { font-family: var(--aui-font-mono); font-size: 13px; color: var(--aui-crimson); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-.aui-error-title { font-size: 22px; font-weight: 700; margin: 8px 0 12px; }
-.aui-error-desc { font-size: 14.5px; color: var(--aui-text-muted); margin-bottom: 24px; }
+body { margin: 0; background: var(--pb-bg); color: var(--pb-text); font-family: var(--pb-font-sans); }
+.pb-center { max-width: 600px; margin: 80px auto; padding: 24px; text-align: center; }
+.pb-card-box { background: var(--pb-bg-card); border: 1px solid var(--pb-border); border-radius: 4px; padding: 36px 24px; }
+.pb-error-code { font-family: var(--pb-font-mono); font-size: 13px; color: var(--pb-crimson); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.pb-error-title { font-size: 22px; font-weight: 700; margin: 8px 0 12px; }
+.pb-error-desc { font-size: 14.5px; color: var(--pb-text-muted); margin-bottom: 24px; }
 </style>
 </head>
 <body>
-<div class="aui-center">
-	<div class="aui-card-box">
-		<div class="aui-error-code">404 · Not Found</div>
-		<h1 class="aui-error-title">Document Not Found</h1>
-		<p class="aui-error-desc">The requested document <code class="aui-mono">%s</code> could not be found in the local index or docs folder.</p>
-		<a href="/" class="aui-action-btn">← Return to /pagebox Index</a>
+<div class="pb-center">
+	<div class="pb-card-box">
+		<div class="pb-error-code">404 · Not Found</div>
+		<h1 class="pb-error-title">Document Not Found</h1>
+		<p class="pb-error-desc">The requested document <code class="pb-mono">%s</code> could not be found in the local index or docs folder.</p>
+		<a href="/" class="pb-action-btn">← Return to /pagebox Index</a>
 	</div>
 </div>
 </body>
@@ -1781,21 +1614,21 @@ func (s *Server) serveError(w http.ResponseWriter, r *http.Request, id string, m
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 %s
-body { margin: 0; background: var(--aui-bg); color: var(--aui-text); font-family: var(--aui-font-sans); }
-.aui-center { max-width: 600px; margin: 80px auto; padding: 24px; text-align: center; }
-.aui-card-box { background: var(--aui-bg-card); border: 1px solid var(--aui-border); border-radius: 4px; padding: 36px 24px; }
-.aui-error-code { font-family: var(--aui-font-mono); font-size: 13px; color: var(--aui-rose); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-.aui-error-title { font-size: 22px; font-weight: 700; margin: 8px 0 12px; }
-.aui-error-desc { font-size: 14.5px; color: var(--aui-text-muted); margin-bottom: 24px; line-height: 1.5; }
+body { margin: 0; background: var(--pb-bg); color: var(--pb-text); font-family: var(--pb-font-sans); }
+.pb-center { max-width: 600px; margin: 80px auto; padding: 24px; text-align: center; }
+.pb-card-box { background: var(--pb-bg-card); border: 1px solid var(--pb-border); border-radius: 4px; padding: 36px 24px; }
+.pb-error-code { font-family: var(--pb-font-mono); font-size: 13px; color: var(--pb-rose); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.pb-error-title { font-size: 22px; font-weight: 700; margin: 8px 0 12px; }
+.pb-error-desc { font-size: 14.5px; color: var(--pb-text-muted); margin-bottom: 24px; line-height: 1.5; }
 </style>
 </head>
 <body>
-<div class="aui-center">
-	<div class="aui-card-box">
-		<div class="aui-error-code">503 · Service Unavailable</div>
-		<h1 class="aui-error-title">Remote Sync Error</h1>
-		<p class="aui-error-desc">Failed to fetch <code class="aui-mono">%s</code> from remote storage.<br><small>%s</small></p>
-		<a href="/" class="aui-action-btn">← Return to /pagebox Index</a>
+<div class="pb-center">
+	<div class="pb-card-box">
+		<div class="pb-error-code">503 · Service Unavailable</div>
+		<h1 class="pb-error-title">Remote Sync Error</h1>
+		<p class="pb-error-desc">Failed to fetch <code class="pb-mono">%s</code> from remote storage.<br><small>%s</small></p>
+		<a href="/" class="pb-action-btn">← Return to /pagebox Index</a>
 	</div>
 </div>
 </body>
@@ -1858,131 +1691,59 @@ func (s *Server) fetch(id string, entry index.Entry, localPath string) error {
 func sharedCSS() string {
 	return `
 :root {
-	--aui-bg: #f9f8f5;
-	--aui-bg-primary: #f9f8f5;
-	--aui-bg-card: #ffffff;
-	--aui-bg-secondary: #ffffff;
-	--aui-bg-subtle: #f2f0eb;
-	--aui-bg-tertiary: #f2efe6;
-	--aui-bg-hover: #eae7df;
-	--aui-border: #dfded9;
-	--aui-border-color: #dfded9;
-	--aui-border-subtle: #e8e6e0;
-	--aui-border-light: #eee9dd;
-	--aui-text: #2b2a30;
-	--aui-text-primary: #2b2a30;
-	--aui-text-muted: #6b6964;
-	--aui-text-faint: #9c9a92;
+	--pb-bg: #faf9f5;
+	--pb-bg-primary: #faf9f5;
+	--pb-bg-card: #ffffff;
+	--pb-bg-secondary: #ffffff;
+	--pb-bg-subtle: #f2efe6;
+	--pb-bg-tertiary: #f2efe6;
+	--pb-bg-hover: #f3efe5;
+	--pb-border: #e5e0d3;
+	--pb-border-color: #e5e0d3;
+	--pb-border-subtle: #eee9dd;
+	--pb-border-light: #eee9dd;
+	--pb-border-strong: #cecaa8;
+	--pb-text: #2d2c33;
+	--pb-text-primary: #2d2c33;
+	--pb-text-secondary: #121116;
+	--pb-text-muted: #6e6b75;
+	--pb-text-faint: #9c9a92;
 
-	--aui-crimson: #e5000f;
-	--aui-primary: #e5000f;
-	--aui-crimson-bg: rgba(229, 0, 15, 0.08);
-	--aui-crimson-border: rgba(229, 0, 15, 0.25);
+	--pb-crimson: #e5000f;
+	--pb-primary: #e5000f;
+	--pb-crimson-bg: rgba(229, 0, 15, 0.08);
+	--pb-crimson-border: rgba(229, 0, 15, 0.25);
 
-	--aui-amber: #cc9900;
-	--aui-amber-bg: rgba(204, 153, 0, 0.1);
-	--aui-amber-border: rgba(204, 153, 0, 0.3);
+	--pb-amber: #d97706;
+	--pb-amber-bg: rgba(217, 119, 6, 0.1);
+	--pb-amber-border: rgba(217, 119, 6, 0.3);
 
-	--aui-emerald: #10b981;
-	--aui-emerald-bg: rgba(16, 185, 129, 0.1);
-	--aui-emerald-border: rgba(16, 185, 129, 0.3);
+	--pb-emerald: #059669;
+	--pb-emerald-bg: rgba(5, 150, 105, 0.1);
+	--pb-emerald-border: rgba(5, 150, 105, 0.3);
 
-	--aui-rose: #f43f5e;
-	--aui-rose-bg: rgba(244, 63, 94, 0.1);
-	--aui-rose-border: rgba(244, 63, 94, 0.3);
+	--pb-rose: #dc2626;
+	--pb-rose-bg: rgba(220, 38, 38, 0.1);
+	--pb-rose-border: rgba(220, 38, 38, 0.3);
 
-	--aui-blue: #2563eb;
-	--aui-blue-bg: rgba(37, 99, 235, 0.1);
-	--aui-blue-border: rgba(37, 99, 235, 0.3);
+	--pb-blue: #1d4ed8;
+	--pb-blue-bg: rgba(29, 78, 216, 0.1);
+	--pb-blue-border: rgba(29, 78, 216, 0.3);
 
-	--aui-violet: #8b5cf6;
-	--aui-violet-bg: rgba(139, 92, 246, 0.1);
-	--aui-violet-border: rgba(139, 92, 246, 0.3);
+	--pb-violet: #7c3aed;
+	--pb-violet-bg: rgba(124, 58, 237, 0.1);
+	--pb-violet-border: rgba(124, 58, 237, 0.3);
 
-	--aui-font-sans: 'Assistant', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-	--aui-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-	--aui-font-serif: 'Lora', Georgia, serif;
-}
+	--pb-code-bg: #f2eee3;
+	--pb-code-text: #1c1c22;
+	--pb-pre-bg: #141419;
+	--pb-pre-text: #ececf1;
 
-[data-theme="dark"], .dark {
-	--aui-bg: #111113;
-	--aui-bg-primary: #111113;
-	--aui-bg-card: #18181b;
-	--aui-bg-secondary: #18181b;
-	--aui-bg-subtle: #141416;
-	--aui-bg-tertiary: #222226;
-	--aui-bg-hover: #222227;
-	--aui-border: #27272c;
-	--aui-border-color: #27272c;
-	--aui-border-subtle: #1f1f23;
-	--aui-border-light: #1f1f24;
-	--aui-text: #d6d6dc;
-	--aui-text-primary: #d6d6dc;
-	--aui-text-muted: #8e8d98;
-	--aui-text-faint: #5a5963;
-
-	--aui-crimson: #e60012;
-	--aui-primary: #e60012;
-	--aui-crimson-bg: rgba(230, 0, 18, 0.12);
-	--aui-crimson-border: rgba(230, 0, 18, 0.35);
-
-	--aui-amber: #eab308;
-	--aui-amber-bg: rgba(234, 179, 8, 0.12);
-	--aui-amber-border: rgba(234, 179, 8, 0.35);
-
-	--aui-emerald: #10b981;
-	--aui-emerald-bg: rgba(16, 185, 129, 0.12);
-	--aui-emerald-border: rgba(16, 185, 129, 0.35);
-
-	--aui-rose: #f43f5e;
-	--aui-rose-bg: rgba(244, 63, 94, 0.12);
-	--aui-rose-border: rgba(244, 63, 94, 0.35);
-
-	--aui-blue: #3b82f6;
-	--aui-blue-bg: rgba(59, 130, 246, 0.12);
-	--aui-blue-border: rgba(59, 130, 246, 0.35);
-
-	--aui-violet: #a78bfa;
-	--aui-violet-bg: rgba(167, 139, 250, 0.12);
-	--aui-violet-border: rgba(167, 139, 250, 0.35);
-}
-
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) {
-		--aui-bg: #111113;
-		--aui-bg-card: #18181b;
-		--aui-bg-subtle: #141416;
-		--aui-bg-hover: #222227;
-		--aui-border: #27272c;
-		--aui-border-subtle: #1f1f23;
-		--aui-text: #d6d6dc;
-		--aui-text-muted: #8e8d98;
-		--aui-text-faint: #5a5963;
-
-		--aui-crimson: #e60012;
-		--aui-crimson-bg: rgba(230, 0, 18, 0.12);
-		--aui-crimson-border: rgba(230, 0, 18, 0.35);
-
-		--aui-amber: #eab308;
-		--aui-amber-bg: rgba(234, 179, 8, 0.12);
-		--aui-amber-border: rgba(234, 179, 8, 0.35);
-
-		--aui-emerald: #10b981;
-		--aui-emerald-bg: rgba(16, 185, 129, 0.12);
-		--aui-emerald-border: rgba(16, 185, 129, 0.35);
-
-		--aui-rose: #f43f5e;
-		--aui-rose-bg: rgba(244, 63, 94, 0.12);
-		--aui-rose-border: rgba(244, 63, 94, 0.35);
-
-		--aui-blue: #3b82f6;
-		--aui-blue-bg: rgba(59, 130, 246, 0.12);
-		--aui-blue-border: rgba(59, 130, 246, 0.35);
-
-		--aui-violet: #a78bfa;
-		--aui-violet-bg: rgba(167, 139, 250, 0.12);
-		--aui-violet-border: rgba(167, 139, 250, 0.35);
-	}
+	--pb-font-sans: 'Assistant', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	--pb-font-prose: 'Assistant', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	--pb-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+	--pb-font-serif: 'Lora', Georgia, serif;
+	color-scheme: light;
 }
 
 *, *::before, *::after {
@@ -1992,35 +1753,35 @@ func sharedCSS() string {
 body {
 	margin: 0;
 	padding: 0;
-	background-color: var(--aui-bg);
-	color: var(--aui-text);
-	font-family: var(--aui-font-sans);
+	background-color: var(--pb-bg);
+	color: var(--pb-text);
+	font-family: var(--pb-font-sans);
 	font-size: 15px;
 	line-height: 1.5;
 	letter-spacing: -0.015em;
 	-webkit-font-smoothing: antialiased;
 }
 
-.aui-mono {
-	font-family: var(--aui-font-mono);
+.pb-mono {
+	font-family: var(--pb-font-mono);
 }
 
 /* Layout */
-.aui-layout {
+.pb-layout {
 	min-height: 100vh;
 	display: flex;
 	flex-direction: column;
 }
 
-.aui-navbar {
-	border-bottom: 1px solid var(--aui-border);
-	background: var(--aui-bg-card);
+.pb-navbar {
+	border-bottom: 1px solid var(--pb-border);
+	background: var(--pb-bg-card);
 	position: sticky;
 	top: 0;
 	z-index: 50;
 }
 
-.aui-nav-inner {
+.pb-nav-inner {
 	max-width: 1080px;
 	margin: 0 auto;
 	padding: 0 24px;
@@ -2030,17 +1791,17 @@ body {
 	justify-content: space-between;
 }
 
-.aui-brand-group {
+.pb-brand-group {
 	display: flex;
 	align-items: center;
 	gap: 12px;
 }
 
-.aui-brand {
-	font-family: var(--aui-font-mono);
+.pb-brand {
+	font-family: var(--pb-font-mono);
 	font-weight: 600;
 	font-size: 14px;
-	color: var(--aui-text);
+	color: var(--pb-text);
 	text-decoration: none;
 	letter-spacing: -0.02em;
 	display: flex;
@@ -2048,7 +1809,7 @@ body {
 	gap: 6px;
 }
 
-.aui-brand-icon {
+.pb-brand-icon {
 	width: 20px;
 	height: 20px;
 	border-radius: 4px;
@@ -2058,81 +1819,29 @@ body {
 	flex-shrink: 0;
 }
 
-.aui-brand-symbol {
-	color: var(--aui-crimson);
+.pb-brand-symbol {
+	color: var(--pb-crimson);
 }
 
-.aui-brand:hover {
-	color: var(--aui-crimson);
+.pb-brand:hover {
+	color: var(--pb-crimson);
 }
 
 
 
-.aui-nav-tools {
+.pb-nav-tools {
 	display: flex;
 	align-items: center;
 	gap: 14px;
 }
 
-.aui-doc-counter {
-	font-family: var(--aui-font-mono);
+.pb-doc-counter {
+	font-family: var(--pb-font-mono);
 	font-size: 12px;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 }
 
-.aui-theme-toggle {
-	background: transparent;
-	border: 1px solid var(--aui-border);
-	color: var(--aui-text-muted);
-	width: 28px;
-	height: 28px;
-	border-radius: 4px;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-	padding: 0;
-	transition: all 0.15s ease;
-}
-
-.aui-theme-toggle:hover {
-	background: var(--aui-bg-subtle);
-	color: var(--aui-text);
-	border-color: var(--aui-border-subtle);
-}
-
-.aui-theme-toggle svg {
-	width: 14px;
-	height: 14px;
-	stroke-width: 2;
-}
-
-.aui-theme-toggle .aui-icon-sun {
-	display: block;
-}
-
-.aui-theme-toggle .aui-icon-moon {
-	display: none;
-}
-
-[data-theme="dark"] .aui-theme-toggle .aui-icon-sun {
-	display: none;
-}
-
-[data-theme="dark"] .aui-theme-toggle .aui-icon-moon {
-	display: block;
-}
-
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) .aui-theme-toggle .aui-icon-sun {
-		display: none;
-	}
-	:root:not([data-theme="light"]) .aui-theme-toggle .aui-icon-moon {
-		display: block;
-	}
-}
-
-.aui-main {
+.pb-main {
 	flex: 1;
 	max-width: 1080px;
 	width: 100%;
@@ -2140,64 +1849,64 @@ body {
 	padding: 36px 24px 60px;
 }
 
-.aui-hero {
+.pb-hero {
 	margin-bottom: 20px;
 }
 
-.aui-telemetry-row {
+.pb-telemetry-row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
 	align-items: center;
 }
 
-.aui-pill {
+.pb-pill {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
 	padding: 3px 8px;
 	border-radius: 4px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 11.5px;
 	line-height: 1.3;
-	border: 1px solid var(--aui-border);
-	background: var(--aui-bg-subtle);
-	color: var(--aui-text-muted);
+	border: 1px solid var(--pb-border);
+	background: var(--pb-bg-subtle);
+	color: var(--pb-text-muted);
 	white-space: nowrap;
 }
 
-.aui-mono-pill {
-	background: var(--aui-bg-card);
-	color: var(--aui-text-faint);
+.pb-mono-pill {
+	background: var(--pb-bg-card);
+	color: var(--pb-text-faint);
 }
 
-.aui-pill-dot {
+.pb-pill-dot {
 	width: 5px;
 	height: 5px;
 	border-radius: 50%;
 	flex-shrink: 0;
 }
 
-.aui-pill-cached { background: var(--aui-emerald-bg); border-color: var(--aui-emerald-border); color: var(--aui-emerald); }
-.aui-pill-cached .aui-pill-dot { background: var(--aui-emerald); }
+.pb-pill-cached { background: var(--pb-emerald-bg); border-color: var(--pb-emerald-border); color: var(--pb-emerald); }
+.pb-pill-cached .pb-pill-dot { background: var(--pb-emerald); }
 
-.aui-pill-stale { background: var(--aui-amber-bg); border-color: var(--aui-amber-border); color: var(--aui-amber); }
-.aui-pill-stale .aui-pill-dot { background: var(--aui-amber); }
+.pb-pill-stale { background: var(--pb-amber-bg); border-color: var(--pb-amber-border); color: var(--pb-amber); }
+.pb-pill-stale .pb-pill-dot { background: var(--pb-amber); }
 
-.aui-pill-dirty { background: var(--aui-rose-bg); border-color: var(--aui-rose-border); color: var(--aui-rose); }
-.aui-pill-dirty .aui-pill-dot { background: var(--aui-rose); }
+.pb-pill-dirty { background: var(--pb-rose-bg); border-color: var(--pb-rose-border); color: var(--pb-rose); }
+.pb-pill-dirty .pb-pill-dot { background: var(--pb-rose); }
 
-.aui-pill-diverged { background: var(--aui-rose-bg); border-color: var(--aui-rose-border); color: var(--aui-rose); font-weight: 600; }
-.aui-pill-diverged .aui-pill-dot { background: var(--aui-rose); }
+.pb-pill-diverged { background: var(--pb-rose-bg); border-color: var(--pb-rose-border); color: var(--pb-rose); font-weight: 600; }
+.pb-pill-diverged .pb-pill-dot { background: var(--pb-rose); }
 
-.aui-pill-placeholder { background: var(--aui-blue-bg); border-color: var(--aui-blue-border); color: var(--aui-blue); }
-.aui-pill-placeholder .aui-pill-dot { background: var(--aui-blue); }
+.pb-pill-placeholder { background: var(--pb-blue-bg); border-color: var(--pb-blue-border); color: var(--pb-blue); }
+.pb-pill-placeholder .pb-pill-dot { background: var(--pb-blue); }
 
-.aui-pill-new { background: var(--aui-violet-bg); border-color: var(--aui-violet-border); color: var(--aui-violet); }
-.aui-pill-new .aui-pill-dot { background: var(--aui-violet); }
+.pb-pill-new { background: var(--pb-violet-bg); border-color: var(--pb-violet-border); color: var(--pb-violet); }
+.pb-pill-new .pb-pill-dot { background: var(--pb-violet); }
 
 /* Controls */
-.aui-controls-panel {
+.pb-controls-panel {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
@@ -2205,25 +1914,25 @@ body {
 }
 
 @media (min-width: 640px) {
-	.aui-controls-panel {
+	.pb-controls-panel {
 		flex-direction: row;
 		align-items: center;
 		justify-content: space-between;
 	}
 }
 
-.aui-search-box {
+.pb-search-box {
 	position: relative;
 	flex: 1;
 	max-width: 440px;
 }
 
-.aui-search-input {
+.pb-search-input {
 	width: 100%;
-	background: var(--aui-bg-card);
-	border: 1px solid var(--aui-border);
-	color: var(--aui-text);
-	font-family: var(--aui-font-mono);
+	background: var(--pb-bg-card);
+	border: 1px solid var(--pb-border);
+	color: var(--pb-text);
+	font-family: var(--pb-font-mono);
 	font-size: 13px;
 	padding: 8px 36px 8px 30px;
 	border-radius: 4px;
@@ -2231,255 +1940,255 @@ body {
 	transition: all 0.15s ease;
 }
 
-.aui-search-input:focus {
-	border-color: var(--aui-crimson);
-	box-shadow: 0 0 0 1px var(--aui-crimson);
+.pb-search-input:focus {
+	border-color: var(--pb-crimson);
+	box-shadow: 0 0 0 1px var(--pb-crimson);
 }
 
-.aui-search-icon {
+.pb-search-icon {
 	position: absolute;
 	left: 10px;
 	top: 50%;
 	transform: translateY(-50%);
-	color: var(--aui-crimson);
-	font-family: var(--aui-font-mono);
+	color: var(--pb-crimson);
+	font-family: var(--pb-font-mono);
 	font-weight: 600;
 	font-size: 14px;
 	pointer-events: none;
 }
 
-.aui-kbd {
+.pb-kbd {
 	position: absolute;
 	right: 10px;
 	top: 50%;
 	transform: translateY(-50%);
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 10.5px;
 	padding: 1px 5px;
 	border-radius: 3px;
-	background: var(--aui-bg-subtle);
-	border: 1px solid var(--aui-border);
-	color: var(--aui-text-muted);
+	background: var(--pb-bg-subtle);
+	border: 1px solid var(--pb-border);
+	color: var(--pb-text-muted);
 	pointer-events: none;
 }
 
-.aui-filter-tabs {
+.pb-filter-tabs {
 	display: flex;
 	gap: 4px;
 	overflow-x: auto;
 }
 
-.aui-filter-btn {
+.pb-filter-btn {
 	background: transparent;
 	border: 1px solid transparent;
 	padding: 5px 10px;
 	border-radius: 4px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 12px;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 	cursor: pointer;
 	transition: all 0.15s ease;
 	white-space: nowrap;
 }
 
-.aui-filter-btn:hover {
-	background: var(--aui-bg-subtle);
-	color: var(--aui-text);
+.pb-filter-btn:hover {
+	background: var(--pb-bg-subtle);
+	color: var(--pb-text);
 }
 
-.aui-filter-btn.active {
-	background: var(--aui-bg-card);
-	border-color: var(--aui-border);
-	color: var(--aui-text);
+.pb-filter-btn.active {
+	background: var(--pb-bg-card);
+	border-color: var(--pb-border);
+	color: var(--pb-text);
 	font-weight: 600;
 }
 
-.aui-filter-count {
+.pb-filter-count {
 	font-size: 10.5px;
-	color: var(--aui-text-faint);
+	color: var(--pb-text-faint);
 }
 
 /* Table */
-.aui-table-container {
-	background: var(--aui-bg-card);
-	border: 1px solid var(--aui-border);
+.pb-table-container {
+	background: var(--pb-bg-card);
+	border: 1px solid var(--pb-border);
 	border-radius: 4px;
 	overflow: hidden;
 }
 
-.aui-table {
+.pb-table {
 	width: 100%;
 	border-collapse: collapse;
 	text-align: left;
 }
 
-.aui-table th {
+.pb-table th {
 	padding: 10px 16px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 11px;
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	color: var(--aui-text-muted);
-	background: var(--aui-bg-subtle);
-	border-bottom: 1px solid var(--aui-border);
+	color: var(--pb-text-muted);
+	background: var(--pb-bg-subtle);
+	border-bottom: 1px solid var(--pb-border);
 }
 
-.aui-table td {
+.pb-table td {
 	padding: 11px 16px;
-	border-bottom: 1px solid var(--aui-border-subtle);
+	border-bottom: 1px solid var(--pb-border-subtle);
 	vertical-align: middle;
 }
 
-.aui-table tr:last-child td {
+.pb-table tr:last-child td {
 	border-bottom: none;
 }
 
-.aui-table tbody tr {
+.pb-table tbody tr {
 	transition: background 0.1s ease;
 }
 
-.aui-table tbody tr:hover {
-	background: var(--aui-bg-subtle);
+.pb-table tbody tr:hover {
+	background: var(--pb-bg-subtle);
 }
 
-.aui-doc-link {
+.pb-doc-link {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
 	text-decoration: none;
-	color: var(--aui-text);
+	color: var(--pb-text);
 	font-weight: 500;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 13.5px;
 	letter-spacing: -0.01em;
 }
 
-.aui-file-svg {
-	color: var(--aui-text-muted);
+.pb-file-svg {
+	color: var(--pb-text-muted);
 	flex-shrink: 0;
 	transition: color 0.15s ease;
 }
 
-.aui-doc-link:hover {
-	color: var(--aui-crimson);
+.pb-doc-link:hover {
+	color: var(--pb-crimson);
 }
 
-.aui-doc-link:hover .aui-file-svg {
-	color: var(--aui-crimson);
+.pb-doc-link:hover .pb-file-svg {
+	color: var(--pb-crimson);
 }
 
-.aui-td-size, .aui-td-time {
+.pb-td-size, .pb-td-time {
 	font-size: 12.5px;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 	white-space: nowrap;
 }
 
-.aui-td-action {
+.pb-td-action {
 	text-align: right;
 	white-space: nowrap;
 }
 
-.aui-action-btn {
+.pb-action-btn {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 	padding: 4px 10px;
 	border-radius: 4px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 12px;
 	text-decoration: none;
-	color: var(--aui-text-muted);
-	background: var(--aui-bg-subtle);
-	border: 1px solid var(--aui-border);
+	color: var(--pb-text-muted);
+	background: var(--pb-bg-subtle);
+	border: 1px solid var(--pb-border);
 	transition: all 0.15s ease;
 }
 
-.aui-copy-path-btn {
+.pb-copy-path-btn {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 	margin-right: 6px;
 	padding: 4px 10px;
 	border-radius: 4px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 12px;
 	line-height: inherit;
 	cursor: pointer;
-	color: var(--aui-text-muted);
-	background: var(--aui-bg-subtle);
-	border: 1px solid var(--aui-border);
+	color: var(--pb-text-muted);
+	background: var(--pb-bg-subtle);
+	border: 1px solid var(--pb-border);
 	transition: all 0.15s ease;
 }
 
-.aui-copy-path-btn:hover,
-.aui-copy-path-btn:focus-visible {
-	color: var(--aui-crimson);
-	border-color: var(--aui-crimson);
-	background: var(--aui-crimson-bg);
+.pb-copy-path-btn:hover,
+.pb-copy-path-btn:focus-visible {
+	color: var(--pb-crimson);
+	border-color: var(--pb-crimson);
+	background: var(--pb-crimson-bg);
 }
 
-.aui-copy-path-btn.copied {
-	color: var(--aui-text);
-	border-color: var(--aui-text-faint);
+.pb-copy-path-btn.copied {
+	color: var(--pb-text);
+	border-color: var(--pb-text-faint);
 }
 
-.aui-action-btn:hover {
-	color: var(--aui-crimson);
-	border-color: var(--aui-crimson);
-	background: var(--aui-crimson-bg);
+.pb-action-btn:hover {
+	color: var(--pb-crimson);
+	border-color: var(--pb-crimson);
+	background: var(--pb-crimson-bg);
 }
 
-.aui-empty-box {
+.pb-empty-box {
 	padding: 56px 24px;
 	text-align: center;
-	border-top: 1px solid var(--aui-border);
-	background: var(--aui-bg-card);
+	border-top: 1px solid var(--pb-border);
+	background: var(--pb-bg-card);
 }
 
-.aui-empty-glyph {
-	font-family: var(--aui-font-mono);
+.pb-empty-glyph {
+	font-family: var(--pb-font-mono);
 	font-size: 26px;
-	color: var(--aui-text-faint);
+	color: var(--pb-text-faint);
 	margin-bottom: 8px;
 }
 
-.aui-empty-title {
+.pb-empty-title {
 	font-size: 15px;
 	font-weight: 600;
 	margin-bottom: 4px;
-	color: var(--aui-text);
+	color: var(--pb-text);
 }
 
-.aui-empty-hint {
+.pb-empty-hint {
 	font-size: 13px;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 }
 
 /* Tree and Folder Styling */
-.aui-tr-folder {
+.pb-tr-folder {
 	cursor: pointer;
 	user-select: none;
-	background: var(--aui-bg-subtle);
+	background: var(--pb-bg-subtle);
 }
 
-.aui-tr-folder:hover {
-	background: var(--aui-bg-hover) !important;
+.pb-tr-folder:hover {
+	background: var(--pb-bg-hover) !important;
 }
 
-.aui-tr-folder:focus-visible {
-	outline: 2px solid var(--aui-crimson);
+.pb-tr-folder:focus-visible {
+	outline: 2px solid var(--pb-crimson);
 	outline-offset: -2px;
 }
 
-.aui-folder-toggle {
+.pb-folder-toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 13.5px;
 	font-weight: 600;
-	color: var(--aui-text);
+	color: var(--pb-text);
 	text-decoration: none;
 	border: none;
 	background: transparent;
@@ -2487,38 +2196,38 @@ body {
 	cursor: pointer;
 }
 
-.aui-folder-caret {
+.pb-folder-caret {
 	font-size: 11px;
 	width: 14px;
 	display: inline-block;
-	color: var(--aui-crimson);
+	color: var(--pb-crimson);
 	transition: transform 0.15s ease;
 }
 
-.aui-folder-svg {
-	color: var(--aui-amber);
+.pb-folder-svg {
+	color: var(--pb-amber);
 	flex-shrink: 0;
 }
 
-.aui-folder-name {
+.pb-folder-name {
 	font-weight: 600;
 	letter-spacing: -0.01em;
 }
 
-.aui-folder-count {
+.pb-folder-count {
 	font-size: 11px;
 	font-weight: 400;
-	color: var(--aui-text-faint);
+	color: var(--pb-text-faint);
 	margin-left: 2px;
 }
 
-.aui-breadcrumb-dir {
-	color: var(--aui-text-faint);
-	font-family: var(--aui-font-mono);
+.pb-breadcrumb-dir {
+	color: var(--pb-text-faint);
+	font-family: var(--pb-font-mono);
 	font-size: 13px;
 }
 
-.aui-frame-loader {
+.pb-frame-loader {
 	position: absolute;
 	top: 50%;
 	left: 50%;
@@ -2526,43 +2235,43 @@ body {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 13px;
-	color: var(--aui-text-muted);
+	color: var(--pb-text-muted);
 	pointer-events: none;
 	z-index: 10;
 }
 
-.aui-loader-spinner {
+.pb-loader-spinner {
 	width: 16px;
 	height: 16px;
-	border: 2px solid var(--aui-border);
-	border-top-color: var(--aui-crimson);
+	border: 2px solid var(--pb-border);
+	border-top-color: var(--pb-crimson);
 	border-radius: 50%;
-	animation: aui-spin 0.8s linear infinite;
+	animation: pb-spin 0.8s linear infinite;
 }
 
-@keyframes aui-spin {
+@keyframes pb-spin {
 	to { transform: rotate(360deg); }
 }
 
 /* Footer */
-.aui-footer {
-	border-top: 1px solid var(--aui-border);
+.pb-footer {
+	border-top: 1px solid var(--pb-border);
 	padding: 20px 24px;
-	background: var(--aui-bg-card);
+	background: var(--pb-bg-card);
 	margin-top: auto;
 }
 
-.aui-footer-inner {
+.pb-footer-inner {
 	max-width: 1080px;
 	margin: 0 auto;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	font-family: var(--aui-font-mono);
+	font-family: var(--pb-font-mono);
 	font-size: 12px;
-	color: var(--aui-text-faint);
+	color: var(--pb-text-faint);
 }
 `
 }
@@ -2571,7 +2280,7 @@ func renderOptionalPill(count int, state string, label string) string {
 	if count <= 0 {
 		return ""
 	}
-	return fmt.Sprintf(`<span class="aui-pill aui-pill-%s"><span class="aui-pill-dot"></span>%d %s</span>`,
+	return fmt.Sprintf(`<span class="pb-pill pb-pill-%s"><span class="pb-pill-dot"></span>%d %s</span>`,
 		state, count, label)
 }
 
@@ -2579,7 +2288,7 @@ func renderOptionalFilterTab(count int, filter string, label string) string {
 	if count <= 0 {
 		return ""
 	}
-	return fmt.Sprintf(`<button type="button" class="aui-filter-btn" data-filter="%s">%s <span class="aui-filter-count">(%d)</span></button>`,
+	return fmt.Sprintf(`<button type="button" class="pb-filter-btn" data-filter="%s">%s <span class="pb-filter-count">(%d)</span></button>`,
 		filter, label, count)
 }
 
@@ -2651,14 +2360,14 @@ func renderBreadcrumbs(id, title string) string {
 		display = title
 	}
 	if len(parts) <= 1 {
-		return fmt.Sprintf(`<span class="aui-header-doc-title" id="header-doc-label">%s</span>`, html.EscapeString(display))
+		return fmt.Sprintf(`<span class="pb-header-doc-title" id="header-doc-label">%s</span>`, html.EscapeString(display))
 	}
 	var sb strings.Builder
 	for i, p := range parts {
 		if i == len(parts)-1 {
-			sb.WriteString(fmt.Sprintf(`<span class="aui-header-doc-title" id="header-doc-label">%s</span>`, html.EscapeString(display)))
+			sb.WriteString(fmt.Sprintf(`<span class="pb-header-doc-title" id="header-doc-label">%s</span>`, html.EscapeString(display)))
 		} else {
-			sb.WriteString(fmt.Sprintf(`<span class="aui-breadcrumb-dir">%s</span><span class="aui-header-sep">/</span>`, html.EscapeString(p)))
+			sb.WriteString(fmt.Sprintf(`<span class="pb-breadcrumb-dir">%s</span><span class="pb-header-sep">/</span>`, html.EscapeString(p)))
 		}
 	}
 	return sb.String()
@@ -2766,7 +2475,7 @@ func sortTree(node *FileNode, docsDir string) {
 // copyPathButton renders the button that copies a document or folder path, in the
 // form accepted by 'pagebox rm' and 'pagebox mv'.
 func copyPathButton(path string) string {
-	return fmt.Sprintf(`<button type="button" class="aui-copy-path-btn" data-path="%s" title="Copy path: %s" aria-label="Copy path">⧉ <span class="aui-copy-path-label">Copy path</span></button>`,
+	return fmt.Sprintf(`<button type="button" class="pb-copy-path-btn" data-path="%s" title="Copy path: %s" aria-label="Copy path">⧉ <span class="pb-copy-path-label">Copy path</span></button>`,
 		html.EscapeString(path), html.EscapeString(path))
 }
 
@@ -2782,21 +2491,21 @@ func renderTreeRows(node *FileNode, sb *strings.Builder) {
 				docPlural = "docs"
 			}
 			sb.WriteString(fmt.Sprintf(`
-		<tr class="aui-tr aui-tr-folder" data-folder-path="%s" data-parent-folder="%s" data-depth="%d" data-expanded="false" aria-expanded="false" role="button" tabindex="0">
-			<td class="aui-td-doc" style="padding-left: %dpx;">
-				<span class="aui-folder-toggle">
-					<span class="aui-folder-caret">▸</span>
-					<svg class="aui-folder-svg" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-					<span class="aui-folder-name">%s</span>
-					<span class="aui-folder-count">(%d %s)</span>
+		<tr class="pb-tr pb-tr-folder" data-folder-path="%s" data-parent-folder="%s" data-depth="%d" data-expanded="false" aria-expanded="false" role="button" tabindex="0">
+			<td class="pb-td-doc" style="padding-left: %dpx;">
+				<span class="pb-folder-toggle">
+					<span class="pb-folder-caret">▸</span>
+					<svg class="pb-folder-svg" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+					<span class="pb-folder-name">%s</span>
+					<span class="pb-folder-count">(%d %s)</span>
 				</span>
 			</td>
-			<td class="aui-td-state">
-				<span class="aui-pill aui-mono-pill">folder</span>
+			<td class="pb-td-state">
+				<span class="pb-pill pb-mono-pill">folder</span>
 			</td>
-			<td class="aui-td-size aui-mono">—</td>
-			<td class="aui-td-time aui-mono">—</td>
-			<td class="aui-td-action">%s</td>
+			<td class="pb-td-size pb-mono">—</td>
+			<td class="pb-td-time pb-mono">—</td>
+			<td class="pb-td-action">%s</td>
 		</tr>`,
 				escapedPath,
 				escapedParent,
@@ -2827,24 +2536,24 @@ func renderTreeRows(node *FileNode, sb *strings.Builder) {
 			}
 
 			sb.WriteString(fmt.Sprintf(`
-		<tr class="aui-tr aui-tr-file" data-id="%s" data-name="%s" data-text="%s" data-state="%s" data-parent-folder="%s" data-depth="%d">
-			<td class="aui-td-doc" style="padding-left: %dpx;">
-				<a href="%s" class="aui-doc-link">
-					<svg class="aui-file-svg" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
-					<span class="aui-doc-name">%s</span>
+		<tr class="pb-tr pb-tr-file" data-id="%s" data-name="%s" data-text="%s" data-state="%s" data-parent-folder="%s" data-depth="%d">
+			<td class="pb-td-doc" style="padding-left: %dpx;">
+				<a href="%s" class="pb-doc-link">
+					<svg class="pb-file-svg" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+					<span class="pb-doc-name">%s</span>
 				</a>
 			</td>
-			<td class="aui-td-state">
-				<span class="aui-pill aui-pill-%s">
-					<span class="aui-pill-dot"></span>
+			<td class="pb-td-state">
+				<span class="pb-pill pb-pill-%s">
+					<span class="pb-pill-dot"></span>
 					<span>%s</span>
 				</span>
 			</td>
-			<td class="aui-td-size aui-mono">%s</td>
-			<td class="aui-td-time aui-mono">%s</td>
-			<td class="aui-td-action">
+			<td class="pb-td-size pb-mono">%s</td>
+			<td class="pb-td-time pb-mono">%s</td>
+			<td class="pb-td-action">
 				%s
-				<a href="%s" class="aui-action-btn">Open →</a>
+				<a href="%s" class="pb-action-btn">Open →</a>
 			</td>
 		</tr>`,
 				escapedID,

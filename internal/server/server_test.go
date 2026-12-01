@@ -111,14 +111,14 @@ func TestIndexPage(t *testing.T) {
 	if !strings.Contains(body, "sample-doc") {
 		t.Errorf("expected body to list 'sample-doc'")
 	}
-	if !strings.Contains(body, "aui-search-input") {
+	if !strings.Contains(body, "pb-search-input") {
 		t.Errorf("expected search box")
 	}
-	if !strings.Contains(body, "aui-filter-btn") {
+	if !strings.Contains(body, "pb-filter-btn") {
 		t.Errorf("expected filter tabs")
 	}
-	if !strings.Contains(body, "aui-icon-sun") || !strings.Contains(body, "aui-icon-moon") {
-		t.Errorf("expected theme toggle to contain SVG sun and moon icons")
+	if strings.Contains(body, "theme-btn") || strings.Contains(body, "aui-") {
+		t.Errorf("expected no theme toggle or Array UI classes")
 	}
 
 	// Verify robots and index files are not shown in UI document table
@@ -208,8 +208,8 @@ func TestDocumentViewer(t *testing.T) {
 	if !strings.Contains(body, `href="/"`) {
 		t.Errorf("expected back arrow link to point to index '/'")
 	}
-	if !strings.Contains(body, "aui-icon-sun") || !strings.Contains(body, "aui-icon-moon") {
-		t.Errorf("expected viewer header to contain theme toggle SVG icons")
+	if strings.Contains(body, "theme-btn") || strings.Contains(body, "aui-") {
+		t.Errorf("expected viewer header to have no theme toggle or Array UI classes")
 	}
 
 	// Verify iframe loading raw document
@@ -293,10 +293,10 @@ func TestNestedFilesAndFoldersUI(t *testing.T) {
 	body := rec.Body.String()
 
 	// Verify folder rows and nested structure
-	if !strings.Contains(body, "aui-tr-folder") {
+	if !strings.Contains(body, "pb-tr-folder") {
 		t.Errorf("expected HTML table to contain folder rows")
 	}
-	if !strings.Contains(body, "aui-folder-svg") {
+	if !strings.Contains(body, "pb-folder-svg") {
 		t.Errorf("expected folder SVG icons")
 	}
 	if !strings.Contains(body, `data-folder-path="docs"`) {
@@ -308,11 +308,11 @@ func TestNestedFilesAndFoldersUI(t *testing.T) {
 	if !strings.Contains(body, `data-folder-path="docs/api"`) {
 		t.Errorf("expected data-folder-path='docs/api'")
 	}
-	if !strings.Contains(body, "aui-file-svg") {
+	if !strings.Contains(body, "pb-file-svg") {
 		t.Errorf("expected file SVG icons")
 	}
-	if strings.Contains(body, "aui-doc-glyph") {
-		t.Errorf("did not expect aui-doc-glyph right arrow glyph")
+	if strings.Contains(body, "pb-doc-glyph") {
+		t.Errorf("did not expect pb-doc-glyph right arrow glyph")
 	}
 	if !strings.Contains(body, "setup") || !strings.Contains(body, "v1") {
 		t.Errorf("expected nested documents setup and v1 in table")
@@ -370,7 +370,7 @@ func TestNestedDocumentViewerAndLazyLoading(t *testing.T) {
 	}
 
 	// 3. Verify breadcrumbs in header
-	if !strings.Contains(body, "aui-breadcrumb-dir") {
+	if !strings.Contains(body, "pb-breadcrumb-dir") {
 		t.Errorf("expected breadcrumbs in header for nested document")
 	}
 	if !strings.Contains(body, "cloud") || !strings.Contains(body, "services") {
@@ -445,7 +445,7 @@ func TestMarkdownDocumentServing(t *testing.T) {
 	viewerBody := viewerRec.Body.String()
 
 	// Verify viewer contains /pagebox header and back link
-	if !strings.Contains(viewerBody, "/pagebox") || !strings.Contains(viewerBody, "aui-back-link") {
+	if !strings.Contains(viewerBody, "/pagebox") || !strings.Contains(viewerBody, "pb-back-link") {
 		t.Errorf("expected viewer to contain /pagebox header and back link")
 	}
 	// Verify iframe points to render=1
@@ -476,10 +476,10 @@ func TestMarkdownDocumentServing(t *testing.T) {
 	if !strings.Contains(renderBody, "/_pagebox/assets/marked.min.js") {
 		t.Errorf("expected script tag referencing /_pagebox/assets/marked.min.js")
 	}
-	if !strings.Contains(renderBody, "aui-prose") {
-		t.Errorf("expected .aui-prose container in render template")
+	if !strings.Contains(renderBody, "pb-prose") {
+		t.Errorf("expected .pb-prose container in render template")
 	}
-	if !strings.Contains(renderBody, "aui-code-copy-btn") {
+	if !strings.Contains(renderBody, "pb-code-copy-btn") {
 		t.Errorf("expected code copy button script in render template")
 	}
 
@@ -576,8 +576,8 @@ Why the future of software engineering belongs to code understanding.
 	renderBody := renderRec.Body.String()
 
 	// Should contain styled header
-	if !strings.Contains(renderBody, `<h1 class="aui-prose-title">The Verification Bottleneck</h1>`) {
-		t.Errorf("expected aui-prose-title with 'The Verification Bottleneck'")
+	if !strings.Contains(renderBody, `<h1 class="pb-prose-title">The Verification Bottleneck</h1>`) {
+		t.Errorf("expected pb-prose-title with 'The Verification Bottleneck'")
 	}
 	if !strings.Contains(renderBody, `<meta name="description" content="Whitepaper on why code understanding limits speed.">`) {
 		t.Errorf("expected meta description tag with description")
@@ -589,20 +589,20 @@ Why the future of software engineering belongs to code understanding.
 	}
 
 	// Must include table-wrap logic, heading anchor logic, layout, and TOC removed
-	if !strings.Contains(renderBody, "aui-table-wrap") {
-		t.Errorf("expected aui-table-wrap in render script")
+	if !strings.Contains(renderBody, "pb-table-wrap") {
+		t.Errorf("expected pb-table-wrap in render script")
 	}
-	if !strings.Contains(renderBody, "aui-heading-anchor") {
-		t.Errorf("expected aui-heading-anchor in render script")
+	if !strings.Contains(renderBody, "pb-heading-anchor") {
+		t.Errorf("expected pb-heading-anchor in render script")
 	}
-	if !strings.Contains(renderBody, "aui-doc-layout") {
-		t.Errorf("expected aui-doc-layout in render template")
+	if !strings.Contains(renderBody, "pb-doc-layout") {
+		t.Errorf("expected pb-doc-layout in render template")
 	}
 	if !strings.Contains(renderBody, "max-width: 1080px;") {
 		t.Errorf("expected max-width: 1080px in render template")
 	}
-	if strings.Contains(renderBody, "aui-toc-container") || strings.Contains(renderBody, "On this page") {
-		t.Errorf("expected aui-toc-container ('On this page') to be removed from render template")
+	if strings.Contains(renderBody, "pb-toc-container") || strings.Contains(renderBody, "On this page") {
+		t.Errorf("expected pb-toc-container ('On this page') to be removed from render template")
 	}
 }
 
@@ -633,7 +633,7 @@ func TestFaviconAndMainIcon(t *testing.T) {
 	if !strings.Contains(idxBody, fmt.Sprintf(`rel="icon" type="image/png" href="%s"`, expectedIconURL)) {
 		t.Errorf("expected index page to contain favicon link")
 	}
-	if !strings.Contains(idxBody, fmt.Sprintf(`<img src="%s" alt="pagebox" class="aui-brand-icon">`, expectedIconURL)) {
+	if !strings.Contains(idxBody, fmt.Sprintf(`<img src="%s" alt="pagebox" class="pb-brand-icon">`, expectedIconURL)) {
 		t.Errorf("expected index page to contain main brand icon")
 	}
 
@@ -646,7 +646,7 @@ func TestFaviconAndMainIcon(t *testing.T) {
 	if !strings.Contains(viewBody, fmt.Sprintf(`rel="icon" type="image/png" href="%s"`, expectedIconURL)) {
 		t.Errorf("expected viewer page to contain favicon link")
 	}
-	if !strings.Contains(viewBody, fmt.Sprintf(`<img src="%s" alt="pagebox" class="aui-brand-icon">`, expectedIconURL)) {
+	if !strings.Contains(viewBody, fmt.Sprintf(`<img src="%s" alt="pagebox" class="pb-brand-icon">`, expectedIconURL)) {
 		t.Errorf("expected viewer page to contain header brand icon")
 	}
 }
@@ -728,7 +728,7 @@ func TestEmptyKeyHealingAndNoDirectoryListing(t *testing.T) {
 
 	body := rec.Body.String()
 	// Should serve the viewer, NOT a directory listing
-	if !strings.Contains(body, "aui-viewer") {
+	if !strings.Contains(body, "pb-viewer") {
 		t.Errorf("expected response to be the document viewer UI")
 	}
 	if !strings.Contains(body, `src="/vm-sandbox-filesystem-explained?raw=1"`) {
@@ -762,7 +762,7 @@ func TestEmptyKeyHealingAndNoDirectoryListing(t *testing.T) {
 	}
 }
 
-func TestThemeBridgeAndLocalStorageSync(t *testing.T) {
+func TestNoThemeSelectionOrArrayUI(t *testing.T) {
 	srv, _, cleanup := setupTestServer(t)
 	defer cleanup()
 
@@ -775,11 +775,10 @@ func TestThemeBridgeAndLocalStorageSync(t *testing.T) {
 	}
 
 	body := rec.Body.String()
-	if !strings.Contains(body, "pagebox-theme-bridge") {
-		t.Errorf("expected viewer to contain pagebox-theme-bridge style injector")
-	}
-	if !strings.Contains(body, "localStorage.setItem('theme'") {
-		t.Errorf("expected viewer to sync theme key in localStorage")
+	for _, forbidden := range []string{"pagebox-theme-bridge", "theme-btn", "data-theme", "aui-"} {
+		if strings.Contains(body, forbidden) {
+			t.Errorf("expected viewer to NOT contain %q", forbidden)
+		}
 	}
 	if !strings.Contains(body, "onload=\"onFrameLoaded(this)\"") {
 		t.Errorf("expected iframe to have onload attribute calling onFrameLoaded")
