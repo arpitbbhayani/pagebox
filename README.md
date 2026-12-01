@@ -94,7 +94,7 @@ pagebox serve path/to/doc.md
 pagebox serve guides/setup
 ```
 
-Open your browser at [http://localhost:8732](http://localhost:8732). Press `Ctrl+C` to stop.
+Opens [http://localhost:8732](http://localhost:8732) automatically in your browser (pass `--no-open` to disable). Press `Ctrl+C` to stop.
 
 ---
 

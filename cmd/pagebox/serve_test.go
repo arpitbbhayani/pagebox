@@ -53,3 +53,18 @@ func TestResolveServeTarget(t *testing.T) {
 		t.Errorf("expected error for missing page")
 	}
 }
+
+func TestBrowserCommand(t *testing.T) {
+	name, args := browserCommand("darwin", "http://localhost:8732")
+	if name != "open" || len(args) != 1 || args[0] != "http://localhost:8732" {
+		t.Errorf("darwin: got %q %v", name, args)
+	}
+	name, args = browserCommand("windows", "http://localhost:8732")
+	if name != "rundll32" || len(args) != 2 || args[1] != "http://localhost:8732" {
+		t.Errorf("windows: got %q %v", name, args)
+	}
+	name, args = browserCommand("linux", "http://localhost:8732")
+	if (name != "xdg-open" && name != "wslview") || len(args) != 1 || args[0] != "http://localhost:8732" {
+		t.Errorf("linux: got %q %v", name, args)
+	}
+}

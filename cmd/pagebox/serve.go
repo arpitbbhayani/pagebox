@@ -7,8 +7,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -22,9 +24,11 @@ import (
 )
 
 var servePort int
+var serveNoOpen bool
 
 func init() {
 	serveCmd.Flags().IntVarP(&servePort, "port", "p", 8732, "port to serve on")
+	serveCmd.Flags().BoolVar(&serveNoOpen, "no-open", false, "do not automatically open the page in the browser")
 }
 
 var serveCmd = &cobra.Command{
@@ -98,6 +102,12 @@ var serveCmd = &cobra.Command{
 			}
 		}()
 
+		if !serveNoOpen {
+			if err := openBrowser(displayAddr); err != nil {
+				ui.PrintWarn("could not open browser automatically", err.Error(), nil)
+			}
+		}
+
 		c := make(chan os.Signal, 1)
 		signal.Notify(c, os.Interrupt, syscall.SIGTERM)
 		<-c
@@ -168,4 +178,23 @@ func resolveServeTarget(rawArg string, cfg pbconfig.Config, idx *index.Store) (s
 	}
 
 	return "", "", fmt.Errorf("page %q not found", rawArg)
+}
+
+func browserCommand(goos, url string) (string, []string) {
+	switch goos {
+	case "darwin":
+		return "open", []string{url}
+	case "windows":
+		return "rundll32", []string{"url.dll,FileProtocolHandler", url}
+	default:
+		if _, err := exec.LookPath("wslview"); err == nil {
+			return "wslview", []string{url}
+		}
+		return "xdg-open", []string{url}
+	}
+}
+
+func openBrowser(url string) error {
+	name, args := browserCommand(runtime.GOOS, url)
+	return exec.Command(name, args...).Start()
 }
