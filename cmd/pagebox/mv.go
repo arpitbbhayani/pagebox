@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path"
@@ -14,22 +13,22 @@ import (
 
 	pbconfig "github.com/arpitbhayani/pagebox/internal/config"
 	"github.com/arpitbhayani/pagebox/internal/index"
-	"github.com/arpitbhayani/pagebox/internal/storage"
+	"github.com/arpitbhayani/pagebox/internal/repo"
+	"github.com/arpitbhayani/pagebox/internal/server"
 	"github.com/arpitbhayani/pagebox/internal/ui"
 )
 
 var mvCmd = &cobra.Command{
 	Use:   "mv <source>... <destination>",
-	Short: "Rename or move documents and folders locally and on S3",
-	Long: `Renames a document or moves documents and folders, like mv(1).
+	Short: "Move or rename documents and folders and stage the change",
+	Long: `Renames a document or moves documents and folders locally and stages the rename for the next commit, like git mv.
 
 A source is a document (by id or file name) or a folder. If the destination is
 an existing folder, or ends with "/", sources are moved into it; otherwise the
 single source is renamed to the destination. A destination without a document
 extension keeps the source's extension.
 
-S3 has no rename, so each document is copied to its new key and the old key is
-moved to _trash.`,
+Remote storage is not modified until you run 'pagebox commit' and 'pagebox push'.`,
 	Args: cobra.MinimumNArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
 		force, _ := cmd.Flags().GetBool("force")
@@ -39,14 +38,14 @@ moved to _trash.`,
 			ui.PrintErr("failed to load config", err.Error(), nil)
 			os.Exit(1)
 		}
-		store, err := storage.New(cfg)
-		if err != nil {
-			ui.PrintErr("failed to init storage", err.Error(), nil)
-			os.Exit(1)
-		}
 		idx, err := index.NewStore()
 		if err != nil {
 			ui.PrintErr("failed to open index", err.Error(), nil)
+			os.Exit(1)
+		}
+		r, err := repo.NewStore()
+		if err != nil {
+			ui.PrintErr("failed to open repository store", err.Error(), nil)
 			os.Exit(1)
 		}
 
@@ -60,7 +59,7 @@ moved to _trash.`,
 
 		failed := 0
 		for _, m := range moves {
-			if err := moveDoc(m, force, cfg, store, idx); err != nil {
+			if err := moveDocLocal(m, force, cfg, r, idx); err != nil {
 				ui.PrintErr("move failed", fmt.Sprintf("%s: %v", m.from.ID, err), nil)
 				failed++
 				continue
@@ -68,7 +67,11 @@ moved to _trash.`,
 			ui.PrintOk("moved", fmt.Sprintf("%s → %s", m.from.Key, m.toKey), nil)
 		}
 
-		updateAndPushIndexHTML(cfg, store, idx)
+		if err := server.WriteIndexFile(cfg, idx); err != nil {
+			ui.PrintWarn("failed to update index.html", err.Error(), nil)
+		}
+		_ = server.WriteRobotsFile(cfg)
+
 		if failed > 0 {
 			os.Exit(2)
 		}
@@ -207,88 +210,86 @@ func planMoves(entries []index.Entry, srcs []string, dst string, dstIsDir bool) 
 	return moves, nil
 }
 
-// moveDoc relocates one document: copy to the new S3 key, re-key the index, rename
-// the local file, then trash the old S3 key. Failures before the rename leave the
-// original untouched.
-func moveDoc(m move, force bool, cfg pbconfig.Config, store storage.Storage, idx *index.Store) error {
+// moveDocLocal relocates one document locally and stages the rename in repo.Store.
+func moveDocLocal(m move, force bool, cfg pbconfig.Config, r *repo.Store, idx *index.Store) error {
 	e := m.from
-	switch e.State {
-	case index.StateDiverged:
-		if !force {
-			return fmt.Errorf("diverged from remote (use --force to move your local copy)")
-		}
-	case index.StatePlaceholder, index.StateStale:
-		// Local copy is missing or outdated: fetch the remote version before moving it.
-		if err := downloadDoc(e, cfg, store, idx); err != nil {
-			return err
-		}
-		e, _ = idx.Get(e.ID)
+	if e.State == index.StatePlaceholder {
+		return fmt.Errorf("not downloaded locally (run 'pagebox pull %s' first)", e.ID)
+	}
+	if e.State == index.StateDiverged && !force {
+		return fmt.Errorf("diverged from remote (use --force to move your local copy)")
 	}
 
 	oldPath := filepath.Join(cfg.DocsDir, filepath.FromSlash(e.Key))
 	newPath := filepath.Join(cfg.DocsDir, filepath.FromSlash(m.toKey))
 	newID := index.TrimDocExt(m.toKey)
 
-	f, err := os.Open(oldPath)
-	if err != nil {
-		return err
+	if _, err := os.Stat(oldPath); err != nil {
+		return fmt.Errorf("local file missing: %w", err)
 	}
-	defer f.Close()
-	fi, err := f.Stat()
-	if err != nil {
-		return err
-	}
-	sha, _ := hashLocal(oldPath)
-
-	if _, err := os.Stat(newPath); err == nil {
-		return fmt.Errorf("%s already exists locally", m.toKey)
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	newETag := ""
-	remote := e.BaseETag != "" || e.RemoteETag != ""
-	if remote {
-		if newETag, err = store.Put(ctx, m.toKey, f, fi.Size(), ""); err != nil {
-			return fmt.Errorf("upload to %s failed: %w", m.toKey, err)
+	if !force {
+		if _, err := os.Stat(newPath); err == nil {
+			return fmt.Errorf("%s already exists locally", m.toKey)
 		}
+	}
+
+	hashHex, size, err := r.WriteBlobFromFile(oldPath)
+	if err != nil {
+		return err
 	}
 
 	if err := os.MkdirAll(filepath.Dir(newPath), 0755); err != nil {
 		return err
 	}
-	// Register the new entry before the rename so the daemon's file watcher sees it as tracked.
-	idx.Update(newID, func(n *index.Entry) {
-		*n = e
-		n.ID, n.Key = newID, m.toKey
-		n.LocalSHA256 = sha
-		n.Size = fi.Size()
-		if remote {
-			n.State = index.StateCached
-			n.BaseETag, n.RemoteETag = newETag, newETag
-			n.LastSyncedAt = time.Now()
-		} else {
-			n.State = index.StateNew
-		}
-	})
 	if err := os.Rename(oldPath, newPath); err != nil {
-		if newID != e.ID {
-			idx.Delete(newID)
-		} else {
-			idx.Update(e.ID, func(n *index.Entry) { *n = e })
-		}
 		return err
-	}
-	if newID != e.ID {
-		idx.Delete(e.ID)
 	}
 	pruneEmptyDirs(cfg.DocsDir, filepath.Dir(oldPath))
 
-	if remote {
-		if err := store.Delete(ctx, e.Key); err != nil && err != storage.ErrNotFound {
-			ui.PrintWarn("moved, but could not remove old remote key", fmt.Sprintf("%s: %v", e.Key, err), nil)
+	// Update staging area
+	prevStaged, wasStaged := r.GetStaged(e.ID)
+	if wasStaged {
+		_ = r.Unstage(e.ID)
+	}
+	if wasStaged && prevStaged.Op == repo.OpAdd {
+		// Never committed yet: just stage as OpAdd under new ID/Key
+		_ = r.Stage(repo.StagedChange{
+			ID:       newID,
+			Key:      m.toKey,
+			Op:       repo.OpAdd,
+			BlobHash: hashHex,
+			Size:     size,
+			StagedAt: time.Now(),
+		})
+	} else {
+		origID, origKey := e.ID, e.Key
+		if wasStaged && prevStaged.Op == repo.OpRename {
+			origID, origKey = prevStaged.OldID, prevStaged.OldKey
 		}
+		_ = r.Stage(repo.StagedChange{
+			ID:       newID,
+			Key:      m.toKey,
+			Op:       repo.OpRename,
+			OldID:    origID,
+			OldKey:   origKey,
+			BlobHash: hashHex,
+			Size:     size,
+			StagedAt: time.Now(),
+		})
+	}
+
+	// Re-key local index
+	_ = idx.Update(newID, func(n *index.Entry) {
+		n.ID = newID
+		n.Key = m.toKey
+		n.LocalSHA256 = hashHex
+		n.Size = size
+		n.State = index.StateDirty
+		n.BaseETag = ""
+		n.RemoteETag = ""
+	})
+	if newID != e.ID {
+		_ = idx.Delete(e.ID)
 	}
 	return nil
 }

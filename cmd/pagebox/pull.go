@@ -15,6 +15,7 @@ import (
 
 	pbconfig "github.com/arpitbhayani/pagebox/internal/config"
 	"github.com/arpitbhayani/pagebox/internal/index"
+	"github.com/arpitbhayani/pagebox/internal/repo"
 	"github.com/arpitbhayani/pagebox/internal/server"
 	"github.com/arpitbhayani/pagebox/internal/storage"
 	"github.com/arpitbhayani/pagebox/internal/ui"
@@ -22,7 +23,7 @@ import (
 
 var pullCmd = &cobra.Command{
 	Use:   "pull [id]",
-	Short: "Update from S3",
+	Short: "Fetch from and integrate with remote storage",
 	Run: func(cmd *cobra.Command, args []string) {
 		force, _ := cmd.Flags().GetBool("force")
 
@@ -32,7 +33,7 @@ var pullCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		store, err := storage.New(cfg)
+		store, err := storageNew(cfg)
 		if err != nil {
 			ui.PrintErr("failed to init storage", err.Error(), nil)
 			os.Exit(1)
@@ -83,8 +84,8 @@ func pullOne(id string, force bool, cfg pbconfig.Config, store storage.Storage, 
 	}
 }
 
-// downloadDoc fetches a document from S3 into the docs directory and records it as cached.
-// Errors are reported to the user before being returned.
+// downloadDoc fetches a document from S3 into the docs directory, caches its blob in repo.Store,
+// and records it as cached in index.Store. Errors are reported to the user before being returned.
 func downloadDoc(entry index.Entry, cfg pbconfig.Config, store storage.Storage, idx *index.Store) error {
 	id := entry.ID
 	sp := ui.NewSpinner(fmt.Sprintf("Downloading %s", id))
@@ -126,6 +127,12 @@ func downloadDoc(entry index.Entry, cfg pbconfig.Config, store storage.Storage, 
 	}
 
 	sum := hex.EncodeToString(h.Sum(nil))
+
+	// Save content blob so `diff` and `restore` can compare/restore against the synced version.
+	if r, rerr := repo.NewStore(); rerr == nil {
+		_, _, _ = r.WriteBlobFromFile(dest)
+	}
+
 	idx.Update(id, func(e *index.Entry) {
 		e.ID = id
 		e.Key = entry.Key
@@ -177,6 +184,9 @@ func pullAll(force bool, cfg pbconfig.Config, store storage.Storage, idx *index.
 		st, sha := compareDoc(cfg.DocsDir, e, rem)
 		switch st {
 		case statusClean:
+			if r, rerr := repo.NewStore(); rerr == nil && !r.HasBlob(sha) {
+				_, _, _ = r.WriteBlobFromFile(filepath.Join(cfg.DocsDir, filepath.FromSlash(rem.Key)))
+			}
 			idx.Update(id, func(entry *index.Entry) {
 				entry.ID, entry.Key = id, rem.Key
 				entry.State = index.StateCached
@@ -187,7 +197,7 @@ func pullAll(force bool, cfg pbconfig.Config, store storage.Storage, idx *index.
 			})
 			continue
 		case statusDirty:
-			ui.PrintWarn("kept local changes (push to upload)", id, nil)
+			ui.PrintWarn("kept local changes (commit and push to upload)", id, nil)
 			skipped++
 			continue
 		case statusDiverged:
@@ -239,5 +249,3 @@ func backupFile(docsDir, key string) {
 	io.Copy(dest, src)
 	ui.PrintInfo("backed up local copy", destPath, nil)
 }
-
-

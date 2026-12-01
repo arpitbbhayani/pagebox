@@ -12,7 +12,7 @@ Pagebox bridges the gap between cloud storage and local workflows:
 
 - **Local-First & Offline-Ready**: Every document lives on your local filesystem as plain HTML or Markdown. Read and navigate documents with zero latency even while completely offline.
 - **Client-Side Markdown Rendering**: Seamlessly renders `.md` and `.markdown` documents to HTML purely in the browser with zero server-side parser overhead. Strictly preserves the Array UI editorial design system (`Assistant` body/headings, `Lora` italic quotes, `IBM Plex Mono` code/tables, code block copy buttons, and dark/light mode synchronization).
-- **Debounced Push & Explicit Pull**: A lightweight daemon monitors your local directory with `fsnotify` and automatically pushes debounced local edits to S3 using ETag-based optimistic locking. Remote updates are pulled explicitly via `pagebox pull`.
+- **Git-Style Sync Workflow**: Manage documents with familiar Git commands—`add`, `rm`, `mv`, `commit`, `status`, `diff`, `log`, `restore`, `reset`, `fetch`, `pull`, and `push`. Nothing touches S3 until you explicitly `fetch`, `pull`, or `push`.
 - **Lazy Placeholder Fetching**: Pagebox indexes remote files without forcing you to download gigabytes of documents upfront. Uncached documents exist as lightweight placeholders and stream down on first browser access.
 - **Editorial Systems Design (Array UI)**: Built on the Array UI design system—featuring mathematical 1px hairline borders, dense `Assistant` and `IBM Plex Mono` typography, tactile dark/light mode toggle, instant search with `/` shortcut, and iframe document preview.
 - **Single Static Binary**: Written in Go with zero runtime dependencies. Runs as a foreground server or as an OS-managed user daemon (`systemd` on Linux/WSL, `launchd` on macOS).
@@ -179,13 +179,20 @@ Validates:
 | Command | Description |
 | :--- | :--- |
 | `pagebox init` | Interactive configuration setup wizard |
-| `pagebox add [paths...]` | Add untracked and modified files from configured docs folder to index |
-| `pagebox serve` | Run HTTP server and sync loop in foreground |
+| `pagebox add [paths...]` | Stage untracked, modified, or (`-A`) deleted files for the next commit |
+| `pagebox rm <path>...` (alias `delete`) | Remove documents locally (or `--cached`) and stage the deletion |
+| `pagebox mv <src>... <dst>` | Move or rename documents/folders locally and stage the rename |
+| `pagebox commit -m <msg>` | Record staged changes to local commit history (use `-a` to auto-stage tracked edits) |
+| `pagebox status` | Show staged, unstaged, untracked, and ahead/behind status (`-s` for short format) |
+| `pagebox diff [paths...]` | Show unified diffs of unstaged or `--staged` changes |
+| `pagebox log` | Show local commit history (`--oneline`, `--stat`, `-n`) |
+| `pagebox restore <path>...` | Restore working tree files or unstage changes (`--staged`, `--source <commit>`) |
+| `pagebox reset [commit \| path...]` | Unstage changes or reset `HEAD` (`--soft`, `--mixed`, `--hard`) |
+| `pagebox fetch` | Fetch remote metadata from S3 without modifying local files |
+| `pagebox pull [id]` | Fetch and download updates from S3 (use `--force` to overwrite local changes) |
+| `pagebox push [id]` | Push unpushed local commits (adds, edits, renames, deletes) to S3 |
 | `pagebox list` | Display paginated list of all tracked documents and states |
-| `pagebox status` | Show dirty, diverged, and stale document summary |
-| `pagebox pull` | Pull latest updates from S3 (use `--force` to overwrite local changes) |
-| `pagebox push` | Immediately push pending local modifications to S3 |
-| `pagebox delete <doc-id>...` (alias `rm`) | Delete document locally and remove corresponding key from S3 |
+| `pagebox serve` | Run HTTP server and local watcher in foreground |
 | `pagebox daemon install` | Install and start background OS service |
 | `pagebox daemon status` | Inspect background daemon status |
 | `pagebox daemon logs` | Stream live daemon service logs |

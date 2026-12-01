@@ -392,7 +392,7 @@ func (m *mockStorage) List(ctx context.Context) ([]storage.Object, error) {
 	return nil, nil
 }
 
-func TestPageboxAddUploadsToS3IfConfigured(t *testing.T) {
+func TestPageboxAddDoesNotUploadToS3(t *testing.T) {
 	tmpHome := t.TempDir()
 	t.Setenv("HOME", tmpHome)
 
@@ -422,27 +422,11 @@ func TestPageboxAddUploadsToS3IfConfigured(t *testing.T) {
 		_ = addCmd.Execute()
 	})
 
-	if !mock.putCalled {
-		t.Errorf("expected S3 Put to be called when S3 is configured, but was not")
+	if mock.putCalled {
+		t.Errorf("expected S3 Put NOT to be called during pagebox add, got keys %v", mock.putKeys)
 	}
-	foundDoc := false
-	foundIndexHTML := false
-	for _, k := range mock.putKeys {
-		if k == "architecture.md" {
-			foundDoc = true
-		}
-		if k == "index.html" {
-			foundIndexHTML = true
-		}
-	}
-	if !foundDoc {
-		t.Errorf("expected putKeys to contain 'architecture.md', got %v", mock.putKeys)
-	}
-	if !foundIndexHTML {
-		t.Errorf("expected putKeys to contain 'index.html', got %v", mock.putKeys)
-	}
-	if !strings.Contains(out, "pushed document") {
-		t.Errorf("expected output to contain 'pushed document', got:\n%s", out)
+	if !strings.Contains(out, "add 'architecture.md'") {
+		t.Errorf("expected output to contain \"add 'architecture.md'\", got:\n%s", out)
 	}
 
 	idx, err := index.NewStore()
@@ -453,11 +437,8 @@ func TestPageboxAddUploadsToS3IfConfigured(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected architecture in index")
 	}
-	if entry.State != index.StateCached {
-		t.Errorf("expected entry state StateCached after upload, got %s", entry.State)
-	}
-	if entry.BaseETag != "mock-etag-123" {
-		t.Errorf("expected BaseETag 'mock-etag-123', got '%s'", entry.BaseETag)
+	if entry.State != index.StateNew {
+		t.Errorf("expected entry state StateNew after staging, got %s", entry.State)
 	}
 }
 

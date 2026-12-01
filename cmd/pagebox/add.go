@@ -15,14 +15,16 @@ import (
 
 	pbconfig "github.com/arpitbhayani/pagebox/internal/config"
 	"github.com/arpitbhayani/pagebox/internal/index"
+	"github.com/arpitbhayani/pagebox/internal/repo"
 	"github.com/arpitbhayani/pagebox/internal/server"
 	"github.com/arpitbhayani/pagebox/internal/ui"
 )
 
 var addCmd = &cobra.Command{
 	Use:   "add [path...]",
-	Short: "Add files or directories to the index",
-	Long: `Checks the configured docs directory (not the current working directory) for untracked and modified files, adding them to the index ready for push.
+	Short: "Stage file contents to the index for the next commit",
+	Long: `Stages untracked, modified, and (with -A/--all) deleted files from the configured docs directory for the next commit.
+Nothing is uploaded to remote storage until you run 'pagebox commit' and 'pagebox push'.
 
 Each path may be a file or a directory. A directory is added recursively (hidden files are skipped), and
 keeps its layout, so 'notes/sub/b.html' becomes the document 'notes/sub/b'. Paths outside the docs
@@ -39,7 +41,6 @@ directory are symlinked into it first.`,
 			os.Exit(1)
 		}
 
-		// Ensure DocsDir exists
 		if err := os.MkdirAll(cfg.DocsDir, 0755); err != nil {
 			ui.PrintErr("failed to access configured docs directory", err.Error(), nil)
 			os.Exit(1)
@@ -51,79 +52,183 @@ directory are symlinked into it first.`,
 			os.Exit(1)
 		}
 
+		r, err := repo.NewStore()
+		if err != nil {
+			ui.PrintErr("failed to open repository store", err.Error(), nil)
+			os.Exit(1)
+		}
+
 		allFlag, _ := cmd.Flags().GetBool("all")
 		cwd, _ := os.Getwd()
 
-		// Resolve which files to inspect within cfg.DocsDir
 		filesToInspect, err := resolveFilesToInspect(cfg.DocsDir, cwd, args, allFlag)
 		if err != nil {
 			ui.PrintErr("failed to resolve files to add", err.Error(), nil)
 			os.Exit(1)
 		}
 
+		base := baselineTree(r, idx)
 		var added []string
+		var removed []string
 
 		for _, rel := range filesToInspect {
 			fullPath := filepath.Join(cfg.DocsDir, filepath.FromSlash(rel))
 			info, err := os.Stat(fullPath)
-			if err != nil {
-				continue
-			}
-			if info.IsDir() {
+			if err != nil || info.IsDir() {
 				continue
 			}
 
-			hashHex, size, err := computeFileHash(fullPath)
+			hashHex, size, err := r.WriteBlobFromFile(fullPath)
 			if err != nil {
 				ui.PrintWarn(fmt.Sprintf("could not read %s", rel), err.Error(), nil)
 				continue
 			}
 
 			id := index.TrimDocExt(rel)
+			baseEntry, inBase := base[id]
+			stagedEntry, isStaged := r.GetStaged(id)
 
-			entry, exists := idx.Get(id)
-			if !exists {
-				if other, clash := index.FolderConflict(id, entryIDs(idx.List())); clash {
-					ui.PrintWarn(fmt.Sprintf("skipped '%s'", rel), fmt.Sprintf("a file and a folder cannot share the name '%s' (conflicts with '%s')", conflictName(id, other), other), nil)
+			if !inBase {
+				// Untracked file (or already staged as add/rename)
+				if !isStaged {
+					// Check folder conflict against index + baseline + staged
+					existingIDs := make([]string, 0, len(base)+len(idx.List()))
+					for bid := range base {
+						existingIDs = append(existingIDs, bid)
+					}
+					for _, e := range idx.List() {
+						existingIDs = append(existingIDs, e.ID)
+					}
+					if other, clash := index.FolderConflict(id, existingIDs); clash {
+						ui.PrintWarn(fmt.Sprintf("skipped '%s'", rel), fmt.Sprintf("a file and a folder cannot share the name '%s' (conflicts with '%s')", conflictName(id, other), other), nil)
+						continue
+					}
+				}
+
+				if isStaged && stagedEntry.BlobHash == hashHex && stagedEntry.Key == rel && stagedEntry.Op != repo.OpDelete {
+					// Already staged with identical content
 					continue
 				}
-				// Untracked -> Add as StateNew
+
+				op := repo.OpAdd
+				oldID, oldKey := "", ""
+				if isStaged && stagedEntry.Op == repo.OpRename {
+					op = repo.OpRename
+					oldID = stagedEntry.OldID
+					oldKey = stagedEntry.OldKey
+				}
+
+				if err := r.Stage(repo.StagedChange{
+					ID:       id,
+					Key:      rel,
+					Op:       op,
+					OldID:    oldID,
+					OldKey:   oldKey,
+					BlobHash: hashHex,
+					Size:     size,
+					StagedAt: time.Now(),
+				}); err != nil {
+					ui.PrintWarn(fmt.Sprintf("could not stage %s", rel), err.Error(), nil)
+					continue
+				}
+
 				_ = idx.Update(id, func(e *index.Entry) {
 					e.ID = id
 					e.Key = rel
 					e.State = index.StateNew
 					e.Size = size
 					e.LocalSHA256 = hashHex
-					e.LastSyncedAt = time.Time{}
 				})
 				added = append(added, rel)
 			} else {
-				// Already in index: check if modified locally
-				if entry.LocalSHA256 != hashHex || entry.State == index.StateNew || entry.State == index.StateDirty || entry.Key == "" || entry.State == "" {
-					_ = idx.Update(id, func(e *index.Entry) {
-						if e.Key == "" {
+				// Tracked file in baseline
+				if hashHex == baseEntry.BlobHash && rel == baseEntry.Key {
+					// Content matches baseline: if it was staged, unstage it.
+					if isStaged {
+						_ = r.Unstage(id)
+						_ = idx.Update(id, func(e *index.Entry) {
+							e.ID = id
 							e.Key = rel
-						}
-						if e.State == "" {
-							e.State = index.StateNew
-						} else if e.State == index.StateCached {
-							e.State = index.StateDirty
-						}
-						e.Size = size
-						e.LocalSHA256 = hashHex
-					})
-					// Only output if hash changed, state was cached (i.e. real change), or explicitly passed via args
-					if entry.LocalSHA256 != hashHex || entry.State == index.StateCached || len(args) > 0 {
-						added = append(added, rel)
+							e.Size = size
+							e.LocalSHA256 = hashHex
+							if e.BaseETag != "" {
+								e.State = index.StateCached
+							}
+						})
 					}
+					continue
+				}
+
+				if isStaged && stagedEntry.Op == repo.OpModify && stagedEntry.BlobHash == hashHex && stagedEntry.Key == rel {
+					continue
+				}
+
+				if err := r.Stage(repo.StagedChange{
+					ID:       id,
+					Key:      rel,
+					Op:       repo.OpModify,
+					BlobHash: hashHex,
+					Size:     size,
+					StagedAt: time.Now(),
+				}); err != nil {
+					ui.PrintWarn(fmt.Sprintf("could not stage %s", rel), err.Error(), nil)
+					continue
+				}
+
+				_ = idx.Update(id, func(e *index.Entry) {
+					e.ID = id
+					e.Key = rel
+					if e.State == "" {
+						e.State = index.StateNew
+					} else if e.State == index.StateCached {
+						e.State = index.StateDirty
+					}
+					e.Size = size
+					e.LocalSHA256 = hashHex
+				})
+				added = append(added, rel)
+			}
+		}
+
+		// Stage deletions of tracked files that no longer exist on disk when -A / no args / "."
+		if allFlag || len(args) == 0 || (len(args) == 1 && args[0] == ".") {
+			for id, te := range base {
+				fullPath := filepath.Join(cfg.DocsDir, filepath.FromSlash(te.Key))
+				if _, err := os.Stat(fullPath); os.IsNotExist(err) {
+					if st, ok := r.GetStaged(id); ok && st.Op == repo.OpDelete {
+						continue
+					}
+					// Skip if already staged as renamed away
+					renamedAway := false
+					for _, st := range r.Staged() {
+						if st.Op == repo.OpRename && st.OldID == id {
+							renamedAway = true
+							break
+						}
+					}
+					if renamedAway {
+						continue
+					}
+					_ = r.Stage(repo.StagedChange{
+						ID:       id,
+						Key:      te.Key,
+						Op:       repo.OpDelete,
+						StagedAt: time.Now(),
+					})
+					_ = idx.Delete(id)
+					removed = append(removed, te.Key)
 				}
 			}
 		}
 
-		if len(added) > 0 {
+		if len(added) > 0 || len(removed) > 0 {
 			sort.Strings(added)
 			for _, file := range added {
 				fmt.Printf("add '%s'\n", file)
+			}
+			sort.Strings(removed)
+			for _, file := range removed {
+				fmt.Printf("remove '%s'\n", file)
 			}
 
 			if err := server.WriteIndexFile(cfg, idx); err != nil {
@@ -131,23 +236,8 @@ directory are symlinked into it first.`,
 			}
 			_ = server.WriteRobotsFile(cfg)
 
-			if cfg.IsS3Configured() {
-				store, err := storageNew(cfg)
-				if err != nil {
-					ui.PrintErr("failed to init storage for s3 upload", err.Error(), nil)
-					os.Exit(1)
-				}
-				for _, file := range added {
-					id := index.TrimDocExt(file)
-					if err := pushDocument(id, cfg, store, idx); err != nil {
-						os.Exit(1)
-					}
-				}
-				updateAndPushIndexHTML(cfg, store, idx)
-			} else {
-				ui.Hint("push changes to remote storage:", nil)
-				ui.Command("pagebox push", nil)
-			}
+			ui.Hint("commit staged changes:", nil)
+			ui.Command(`pagebox commit -m "your message"`, nil)
 		} else {
 			fmt.Println("nothing to add")
 		}
@@ -155,7 +245,7 @@ directory are symlinked into it first.`,
 }
 
 func init() {
-	addCmd.Flags().BoolP("all", "A", false, "add all files in configured docs directory")
+	addCmd.Flags().BoolP("all", "A", false, "stage all new, modified, and deleted files in configured docs directory")
 }
 
 func expandHome(path string) string {
@@ -224,10 +314,8 @@ func resolveFilesToInspect(docsDir, cwd string, args []string, allFlag bool) ([]
 			cleanArg := filepath.Clean(arg)
 			rel, err := filepath.Rel(docsDir, cleanArg)
 			if err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
-				// Absolute path inside docsDir
 				target = cleanArg
 			} else if _, err := os.Stat(cleanArg); err == nil {
-				// Absolute path outside docsDir, exists!
 				dest, err := symlinkToDocsDir(docsDir, cleanArg)
 				if err != nil {
 					ui.PrintErr("failed to create symlink", err.Error(), nil)
@@ -248,7 +336,6 @@ func resolveFilesToInspect(docsDir, cwd string, args []string, allFlag bool) ([]
 					if err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
 						target = absFromCwd
 					} else {
-						// Outside docsDir, exists!
 						dest, err := symlinkToDocsDir(docsDir, absFromCwd)
 						if err != nil {
 							ui.PrintErr("failed to create symlink", err.Error(), nil)

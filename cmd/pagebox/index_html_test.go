@@ -5,10 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	pbconfig "github.com/arpitbhayani/pagebox/internal/config"
-	"github.com/arpitbhayani/pagebox/internal/index"
 	"github.com/arpitbhayani/pagebox/internal/storage"
 )
 
@@ -62,15 +60,15 @@ func TestAddAndPushUpdatesIndexHTML(t *testing.T) {
 		t.Errorf("expected index.html to exclude robots.txt from document table")
 	}
 
-	// 3. Mark another file dirty and run push
+	// 3. Add another file, commit, and push
 	_ = os.WriteFile(filepath.Join(docsDir, "guide.html"), []byte("<h1>Guide</h1>"), 0644)
-	idx, _ := index.NewStore()
-	_ = idx.Update("guide", func(e *index.Entry) {
-		e.ID = "guide"
-		e.Key = "guide.html"
-		e.State = index.StateNew
-		e.Size = 120
-		e.LastSyncedAt = time.Now()
+	_ = captureStdout(func() {
+		addCmd.SetArgs([]string{"guide.html"})
+		_ = addCmd.Execute()
+	})
+	_ = captureStdout(func() {
+		commitCmd.SetArgs([]string{"-m", "add architecture and guide"})
+		_ = commitCmd.Execute()
 	})
 
 	_ = captureStdout(func() {
